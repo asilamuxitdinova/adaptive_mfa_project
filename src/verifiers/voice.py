@@ -89,8 +89,8 @@ class EcapaEmbedder:
         from speechbrain.inference.speaker import EncoderClassifier
         repo, revision = ECAPA
         local = snapshot_download(repo, revision=revision)
-        self.device = device
-        self.model = EncoderClassifier.from_hparams(source=local, savedir=local, run_opts={"device": device})
+        self.device = "cuda:0" if device == "cuda" else device     # SpeechBrain wants an explicit GPU index
+        self.model = EncoderClassifier.from_hparams(source=local, savedir=local, run_opts={"device": self.device})
 
     def __call__(self, wav: np.ndarray) -> np.ndarray:
         import torch

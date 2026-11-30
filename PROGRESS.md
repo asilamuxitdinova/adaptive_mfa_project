@@ -11,7 +11,7 @@ Tracks the progress of turning the adaptive MFA approach from the paper below in
 | Step | Description | Status |
 |---|---|---|
 | 1 | Simulation demo of the paper's adaptive selection approach | ✅ Done |
-| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face verifier evaluated (EER 0.67% on LFW); voice next |
+| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**; Stage 3 (degradation curves) next |
 
 ---
 
@@ -354,7 +354,7 @@ The GPU was mostly waiting: reading the JPEG files and running MTCNN face detect
 
 **GPU usage during face run 2:** 1.1 min, utilization average 16% / peak 27%, 904 MiB peak memory, 35.5 W average power, 0.6 Wh, 56 °C maximum. Almost identical to run 1.
 
-### Stage 2: Voice verifier (pretrained, evaluation only; ready, not yet run)
+### Stage 2: Voice verifier (pretrained, evaluation only: EER 1.38%)
 
 **Approach:** no training. Pretrained speaker models are measured on the 10 held-out test speakers (300 clips, 8,700 pairs: 4,350 same speaker, 4,350 different speakers).
 - **Training-data overlap:** all 30 mini VoxCeleb speakers come from VoxCeleb1's development set (IDs like `id10659`). The most common pretrained model, SpeechBrain ECAPA, was trained on VoxCeleb1 + VoxCeleb2, so it has **already heard our test speakers**.
@@ -370,6 +370,24 @@ uv pip install onnxruntime
 python scripts/evaluate_voice.py               # writes results/voice_results.{md,json} and voice_scores.png
 ```
 
+**Run on the server (2026-12-01):** 8,700 pairs (4,350 same speaker) from 300 clips of 10 test speakers; 37 minutes of audio, clips 4–46 s.
+
+| Verifier | EER | FRR when FAR = 2% | FAR when FRR = 10% |
+|---|---|---|---|
+| Baseline (log-mel statistics, no learning) | 35.95% | 83.38% | 75.79% |
+| **WeSpeaker ResNet34 (VoxCeleb2 only: never heard these speakers)** | **1.38%** | **1.33%** | **0.00%** |
+| ECAPA-TDNN (VoxCeleb1+2: these speakers were in its training data) | 1.31% | 1.31% | 0.00% |
+| *Paper, Table I (from literature)* | *crossover 6%* | *FAR 2%, FRR 10%* | |
+
+- **The fair model is excellent:** EER 1.38% on speakers it has never heard, about 4× lower than the paper's crossover of 6%. At the paper's FAR of 2%, only 1.33% of real users are rejected, against the paper's 10%.
+- **The training-data overlap barely mattered:** ECAPA, which had heard these speakers, is only 0.07 points better (1.31%). Speaker models learn general voice features, not a memory of particular people, so the overlap worry turned out small. Using the clean model still keeps the result defensible.
+- **Close to the published result:** WeSpeaker reports 0.72–0.87% on the standard VoxCeleb1-O test; 1.38% on 10 speakers is in the same range.
+- **A few genuine pairs look like strangers:** in the score chart (`results/voice_scores.png`), both models show a small bump of same-speaker pairs at a similarity of about 0. Since two different models both do this, the cause is probably a few clips themselves (background music, another person talking, or a labelling error in VoxCeleb), not the models; this is not yet checked clip by clip. These pairs account for much of the remaining error.
+- **The baseline fails:** plain spectrum statistics give similarities of 0.98–1.00 for almost everyone, because the spectrum mostly reflects speech in general and the recording, not the speaker.
+- **Caveats:** only 10 test speakers. VoxCeleb clips are fairly clean interview recordings; **Stage 3 will mix in real DEMAND noise (café, street, metro)** to measure how fast this drops, which the paper only states qualitatively ("may fail in a noisy environment").
+
+**Compute:** about 35 s in total. WeSpeaker ran on the CPU (ONNX Runtime, 26 s) and ECAPA on the GPU (8 s). The GPU log caught only one sample (978 MiB, 22% utilization), so no GPU table is needed: voice evaluation is cheap enough for Stage 3's many noisy re-runs.
+
 ### Planned stages
 
 - [x] **Stage 1: Dataset preparation.**
@@ -381,13 +399,13 @@ python scripts/evaluate_voice.py               # writes results/voice_results.{m
   - [x] Download DEMAND on the server (`--only noise`): 17 environments, 1,275 clips, 901 train / 374 test ✅
   - [ ] Delete the unused TAU files on the server (`data/raw/scenes`, `data/pairs/scenes_*.csv`)
   - [ ] Request access to the gated datasets (full VoxCeleb), only if needed later
-- [ ] **Stage 2: Per-factor verifiers.** *(in progress)* Measure real **EER, FAR and FRR** for each factor. Face and voice use pretrained models (evaluation only); keystroke is the only model trained here.
+- [x] **Stage 2: Per-factor verifiers.** ✅ Measure real **EER, FAR and FRR** for each factor. Face and voice use pretrained models (evaluation only); keystroke is the only model trained here.
   - [x] Keystroke verifier code: data loader, baseline, TypeNet-style LSTM, training and evaluation scripts, tested on synthetic typists (see below)
   - [x] Train the keystroke model on the server and evaluate it on the test participants: **EER 4.69%** (run 3; run 2: 9.94%, run 1: 22.07%), baseline 26.52%
   - [x] Keystroke: more epochs + all ~78,000 participants (run 3)
   - [x] Keystroke enrolment evaluation: **EER 2.49% with 10 enrolment sentences** (2.79% with 5, 5.12% with 1)
   - [x] Face verifier on LFW (pretrained FaceNet, evaluation only): **EER 0.67%, LFW accuracy 99.33%** (run 2, central face selection; run 1 with the largest face: 5.60%)
-  - [ ] Voice verifier on mini VoxCeleb (pretrained WeSpeaker + ECAPA, evaluation only): code ready and tested, run on the server
+  - [x] Voice verifier on mini VoxCeleb: **EER 1.38%** (WeSpeaker, never heard these speakers); ECAPA 1.31%; baseline 35.95%
 - [ ] **Stage 3: Degradation curves.** Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
 - [ ] **Stage 4: Context sensing.** Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [ ] **Stage 5: Learned trust function.** Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
