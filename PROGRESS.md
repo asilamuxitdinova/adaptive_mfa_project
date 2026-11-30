@@ -11,7 +11,7 @@ Tracks the progress of turning the adaptive MFA approach from the paper below in
 | Step | Description | Status |
 |---|---|---|
 | 1 | Simulation demo of the paper's adaptive selection approach | ✅ Done |
-| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face and voice next |
+| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face verifier evaluated (EER 0.67% on LFW); voice next |
 
 ---
 
@@ -287,7 +287,7 @@ python scripts/evaluate_keystroke_enrolment.py     # writes results/keystroke_en
 
 **Options:** `train_keystroke.py --all-participants` trains on all ~78,000 training participants (TypeNet used ~68,000) without rebuilding the pair files, so the test set stays the same.
 
-### Stage 2: Face verifier (pretrained, evaluation only: run 1 EER 5.60%)
+### Stage 2: Face verifier (pretrained, evaluation only: EER 0.67%)
 
 **Approach:** no training. A well-known pretrained model is measured on LFW's official benchmark.
 - **MTCNN** finds and aligns the face in each photo (160×160 crop). If no face is found, the central part of the photo is used and the photo is counted as a **detection failure**. Detection failures will matter in Stage 3, where dark or blurred photos make detection fail.
@@ -318,7 +318,7 @@ python scripts/evaluate_face.py                 # writes results/face_results.{m
 
 - **The pretrained model is far better than pixels:** EER 36% → 5.6%.
 - **Better than the paper's assumed values:** at the paper's FAR of 1%, FaceNet rejects only 6.4% of real users, against the paper's 20%. At the paper's FRR of 20%, it would accept just 0.03% of impostors. The EER (5.6%) is a bit below the paper's best single face feature (lip, 6.8%).
-- **But below the published result for this model:** facenet-pytorch reports **99.65%** LFW accuracy for these weights; we got 96.23%. The likely cause is **face selection**: many LFW photos show several people, and run 1 took the **largest** face, which is sometimes the wrong person. facenet-pytorch's own LFW evaluation picks the face that is large **and central** (`center_weighted_size`). That is now the default, and run 2 checks it (`--selection largest` reproduces run 1).
+- **But below the published result for this model:** facenet-pytorch reports **99.65%** LFW accuracy for these weights; we got 96.23%. The likely cause is **face selection**: many LFW photos show several people, and run 1 took the **largest** face, which is sometimes the wrong person. facenet-pytorch's own LFW evaluation picks the face that is large **and central** (`center_weighted_size`). That is now the default (`--selection largest` reproduces run 1). Run 2 confirmed this cause (below).
 - **Fast and light:** 7,701 photos in about a minute on the GPU, so Stage 3's degraded re-runs (darkened or blurred photos) will be cheap.
 
 **GPU usage during face run 1:**
@@ -334,6 +334,22 @@ python scripts/evaluate_face.py                 # writes results/face_results.{m
 | Max temperature | 56 °C |
 
 The GPU was mostly waiting: reading the JPEG files and running MTCNN face detection take most of the time, not the embedding model.
+
+**Run 2 on LFW (2026-12-01, MTCNN picks the large and central face; the default from now on):** same 6,000 pairs; a face was found in 100% of the images. Run 1's files are kept as `results/face_*_run1_largest.*`.
+
+| Verifier | EER | LFW accuracy (10-fold) | FRR when FAR = 1% | FAR when FRR = 20% |
+|---|---|---|---|---|
+| Baseline (32×32 pixels, no learning) | 35.60% | 64.10% ± 1.74% | 92.17% | 54.00% |
+| FaceNet, run 1 (largest face) | 5.60% | 96.23% ± 0.89% | 6.40% | 0.03% |
+| **FaceNet, run 2 (large and central face)** | **0.67%** | **99.33% ± 0.30%** | **0.53%** | **0.00%** |
+| *Paper, Table I (from literature)* | *lip 6.8%, texture 10%, brow/cheek 15%* | | *FRR 20% at FAR 1%* | |
+
+- **Face selection was the problem:** choosing the central face cut the EER from 5.60% to **0.67%** (8× lower). In run 1, the model was often comparing the wrong person in group photos.
+- **Close to the published result:** LFW accuracy 99.33% vs 99.65% reported by facenet-pytorch for these weights. The small rest of the gap is likely due to evaluation details (alignment, distance measure).
+- **Much better than the paper's assumed face values:** at the paper's FAR of 1%, only **0.53%** of real users are rejected, against the paper's 20%. The EER of 0.67% is about 10× lower than the paper's best face feature (lip, 6.8%). The score chart (`results/face_scores.png`) shows the two groups almost completely separated, with the EER threshold at a cosine similarity of about 0.4.
+- **Caveat** (as above): some LFW people may be in VGGFace2, so this is a best case. LFW photos are also mostly well lit and frontal. **Stage 3 will show how quickly this drops in bad light or with blur**, which is exactly what the adaptive selector needs to know.
+
+**GPU usage during face run 2:** 1.1 min, utilization average 16% / peak 27%, 904 MiB peak memory, 35.5 W average power, 0.6 Wh, 56 °C maximum. Almost identical to run 1.
 
 ### Planned stages
 
@@ -351,7 +367,7 @@ The GPU was mostly waiting: reading the JPEG files and running MTCNN face detect
   - [x] Train the keystroke model on the server and evaluate it on the test participants: **EER 4.69%** (run 3; run 2: 9.94%, run 1: 22.07%), baseline 26.52%
   - [x] Keystroke: more epochs + all ~78,000 participants (run 3)
   - [x] Keystroke enrolment evaluation: **EER 2.49% with 10 enrolment sentences** (2.79% with 5, 5.12% with 1)
-  - [ ] Face verifier on LFW (pretrained FaceNet, evaluation only): run 1 **EER 5.60%**, LFW accuracy 96.23%; run 2 with centre-weighted face selection pending
+  - [x] Face verifier on LFW (pretrained FaceNet, evaluation only): **EER 0.67%, LFW accuracy 99.33%** (run 2, central face selection; run 1 with the largest face: 5.60%)
   - [ ] Voice verifier on mini VoxCeleb (pretrained model, evaluation only)
 - [ ] **Stage 3: Degradation curves.** Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
 - [ ] **Stage 4: Context sensing.** Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
