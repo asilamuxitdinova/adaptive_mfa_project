@@ -79,6 +79,7 @@ adaptive_mfa_project/
 ├── data/                       # created by prepare_data.py on the server (gitignored)
 ├── src/
 │   ├── metrics.py              # shared EER / FAR / FRR calculation
+│   ├── degrade.py              # Stage 3: low light, motion blur, background noise
 │   ├── pairs.py                # same-person / different-person pair building
 │   ├── keystroke_data.py       # Aalto sentences -> padded key-timing sequences
 │   └── verifiers/
@@ -93,16 +94,19 @@ adaptive_mfa_project/
 │   ├── evaluate_keystroke_enrolment.py  # Stage 2 keystroke EER with 1-10 enrolment sentences
 │   ├── evaluate_face.py        # Stage 2 face EER / FAR / FRR on LFW
 │   ├── evaluate_voice.py       # Stage 2 voice EER / FAR / FRR on the mini VoxCeleb test speakers
+│   ├── degrade_face.py         # Stage 3 face EER vs light and blur
+│   ├── degrade_voice.py        # Stage 3 voice EER vs background noise
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
 ├── results/
 │   └── dataset_inspection.md   # generated inspection report
-└── tests/                      # 45 tests, all passing
+└── tests/                      # 50 tests, all passing
     ├── test_metrics.py
     ├── test_pairs.py
     ├── test_prepare_data.py    # runs prepare_data.py on tiny fake datasets
     ├── test_keystroke.py       # keystroke pipeline on synthetic typists
     ├── test_face.py            # face pipeline on synthetic images (no weights needed)
-    └── test_voice.py           # voice pipeline on synthetic speakers (no models needed)
+    ├── test_voice.py           # voice pipeline on synthetic speakers (no models needed)
+    └── test_degrade.py         # Stage 3 degradations and scripts
 ```
 
 **Set up and run:**
@@ -388,6 +392,30 @@ python scripts/evaluate_voice.py               # writes results/voice_results.{m
 
 **Compute:** about 35 s in total. WeSpeaker ran on the CPU (ONNX Runtime, 26 s) and ECAPA on the GPU (8 s). The GPU log caught only one sample (978 MiB, 22% utilization), so no GPU table is needed: voice evaluation is cheap enough for Stage 3's many noisy re-runs.
 
+### Stage 3: Degradation curves (ready, not yet run)
+
+**Goal:** measure how each verifier's error grows as conditions get worse. This replaces the paper's hand-made T-matrix with measured numbers. **Only the login sample is degraded:** users enrol once in good conditions, then log in wherever they are.
+
+**Face** (`scripts/degrade_face.py`, LFW's 6,000 pairs, pretrained FaceNet):
+- **Low light:** the scene at 1000, 300, 100, 30, 10, 3 and 1 lux. A phone brightens dark pictures automatically, so they come out **noisy** rather than black. This is simulated with a simple camera model: photon (shot) noise plus sensor read noise, in linear light, then brightened back. LFW photos are treated as a 300-lux scene (typical office). The lux axis is approximate, since it depends on the assumed sensor values (in `src/degrade.py`).
+- **Motion blur:** horizontal blur of 3–25 pixels (on 250-pixel photos), standing in for a moving phone or a walking user.
+- **Measured per condition:** EER, FRR at the paper's FAR of 1%, and how often MTCNN still finds a face.
+- It also saves one example photo under each condition, for slides and the website.
+
+**Voice** (`scripts/degrade_voice.py`, 8,700 voice test pairs, WeSpeaker):
+- **Background noise:** real DEMAND recordings (the test part) from all **17 environments** (kitchen, office, cafeteria, restaurant, station, traffic, bus, metro, …), mixed into the login clip at SNR 30, 20, 10, 5, 0 and −5 dB.
+- **Fair comparison:** each login clip keeps the same noise recording at every level, so only the loudness changes.
+- **Link to the paper's 60 dB limit:** SNR is converted to an approximate ambient noise level assuming speech reaches the phone at 65 dB, so SNR 5 dB ≈ 60 dB of ambient noise.
+
+**Keystroke:** not affected by light or noise. Walking probably affects typing, but there is no public data for it, so keystroke stays context-independent for now.
+
+**Fix found while testing:** facenet-pytorch's face selection crashes with numpy 2 when only some photos in a batch contain a face, which happens in dark photos. Detection stays batched, but the face is now chosen photo by photo. Results are the same.
+
+```bash
+python scripts/degrade_face.py      # ~13 conditions x ~1.5 min on the L4
+python scripts/degrade_voice.py     # 17 environments x 6 levels, ~45 min (WeSpeaker on CPU)
+```
+
 ### Planned stages
 
 - [x] **Stage 1: Dataset preparation.**
@@ -406,7 +434,7 @@ python scripts/evaluate_voice.py               # writes results/voice_results.{m
   - [x] Keystroke enrolment evaluation: **EER 2.49% with 10 enrolment sentences** (2.79% with 5, 5.12% with 1)
   - [x] Face verifier on LFW (pretrained FaceNet, evaluation only): **EER 0.67%, LFW accuracy 99.33%** (run 2, central face selection; run 1 with the largest face: 5.60%)
   - [x] Voice verifier on mini VoxCeleb: **EER 1.38%** (WeSpeaker, never heard these speakers); ECAPA 1.31%; baseline 35.95%
-- [ ] **Stage 3: Degradation curves.** Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
+- [ ] **Stage 3: Degradation curves.** *(code ready and tested; run on the server)* Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
 - [ ] **Stage 4: Context sensing.** Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [ ] **Stage 5: Learned trust function.** Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
 - [ ] **Stage 6: Adaptive selector.** Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.

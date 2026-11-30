@@ -72,7 +72,7 @@ class FaceEmbedder:
         for i, img in enumerate(images):
             by_size.setdefault(img.size, []).append(i)        # MTCNN batches need equal sizes
         for idx in by_size.values():
-            found = self.mtcnn([images[i] for i in idx])
+            found = self._detect_and_crop([images[i] for i in idx])
             for i, face in zip(idx, found):
                 if face is not None:
                     faces[i], detected[i] = face.cpu().numpy(), True
@@ -80,13 +80,34 @@ class FaceEmbedder:
                     faces[i] = center_crop(images[i])
         return np.stack(faces).astype(np.float32), detected
 
-    def embed_files(self, paths, batch_size=64, progress=True) -> FaceEmbeddings:
+    def _detect_and_crop(self, images):
+        """
+        Same as calling self.mtcnn(images), but the face is chosen photo by photo: facenet-pytorch's
+        batch selection fails with numpy 2 when only some photos in a batch contain a face.
+        """
+        m = self.mtcnn
+        all_boxes, all_probs, all_points = m.detect(images, landmarks=True)    # batched (the slow part)
+        out = []
+        for img, boxes, probs, points in zip(images, all_boxes, all_probs, all_points):
+            box, _, _ = m.select_boxes(boxes, probs, points, img, method=m.selection_method)
+            out.append(None if box is None else m.extract(img, box, None))
+        return out
+
+    def embed_files(self, paths, batch_size=64, progress=True, transform=None) -> FaceEmbeddings:
+        """
+        Embed image files. `transform(index, uint8 array) -> uint8 array`, if given, alters each photo
+        first (Stage 3 degradations); `index` is the photo's position in `paths`.
+        """
         import torch
         from PIL import Image
 
+        def load(i):
+            img = Image.open(paths[i]).convert("RGB")
+            return Image.fromarray(transform(i, np.asarray(img))) if transform else img
+
         embs, pixels, detected = [], [], []
         for start in range(0, len(paths), batch_size):
-            images = [Image.open(p).convert("RGB") for p in paths[start:start + batch_size]]
+            images = [load(i) for i in range(start, min(start + batch_size, len(paths)))]
             faces, found = self.align(images)
             with torch.no_grad():
                 embs.append(self.model(torch.from_numpy(faces).to(self.device)).cpu().numpy())
