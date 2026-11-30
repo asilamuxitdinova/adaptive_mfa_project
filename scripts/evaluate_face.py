@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT))
 
 import numpy as np  # noqa: E402
 
-from src.metrics import compute_eer, far_frr  # noqa: E402
+from src.metrics import compute_eer, far_at_frr, frr_at_far  # noqa: E402
 from src.verifiers.face import FaceEmbedder, cosine_scores, kfold_accuracy  # noqa: E402
 
 # Face values in the paper's Table I (from earlier literature)
@@ -48,18 +48,6 @@ def read_pairs(path: Path):
         rows = list(csv.DictReader(f))
     return ([r["path_a"] for r in rows], [r["path_b"] for r in rows],
             np.array([int(r["label"]) for r in rows]), np.array([int(r["fold"]) for r in rows]))
-
-
-def frr_at_far(scores, labels, far):
-    """FRR when the threshold lets in only `far` of impostors (the paper's FAR of 1%)."""
-    impostor = np.sort(scores[labels == 0])[::-1]
-    threshold = np.nextafter(impostor[int(len(impostor) * far)], np.inf)   # strictly above that impostor
-    return far_frr(scores, labels, threshold)[1]
-
-
-def far_at_frr(scores, labels, frr):
-    genuine = np.sort(scores[labels == 1])
-    return far_frr(scores, labels, genuine[int(len(genuine) * frr)])[0]
 
 
 def evaluate(name, scores, labels, folds):

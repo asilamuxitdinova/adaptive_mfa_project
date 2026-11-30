@@ -85,3 +85,18 @@ def compute_eer(scores, labels) -> VerificationResult:
         n_genuine=int(labels.sum()),
         n_impostor=int((labels == 0).sum()),
     )
+
+
+def far_at_frr(scores, labels, frr):
+    """FAR when the threshold rejects (about) the given fraction of genuine attempts."""
+    scores, labels = np.asarray(scores, dtype=np.float64), np.asarray(labels)
+    genuine = np.sort(scores[labels == 1])
+    return far_frr(scores, labels, genuine[int(len(genuine) * frr)])[0]
+
+
+def frr_at_far(scores, labels, far):
+    """FRR when the threshold lets in only the given fraction of impostors."""
+    scores, labels = np.asarray(scores, dtype=np.float64), np.asarray(labels)
+    impostor = np.sort(scores[labels == 0])[::-1]
+    threshold = np.nextafter(impostor[int(len(impostor) * far)], np.inf)   # strictly above that impostor
+    return far_frr(scores, labels, threshold)[1]

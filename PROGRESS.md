@@ -83,7 +83,8 @@ adaptive_mfa_project/
 │   ├── keystroke_data.py       # Aalto sentences -> padded key-timing sequences
 │   └── verifiers/
 │       ├── keystroke.py        # baseline + TypeNet-style LSTM verifier (Stage 2)
-│       └── face.py             # pixel baseline + pretrained FaceNet verifier (Stage 2)
+│       ├── face.py             # pixel baseline + pretrained FaceNet verifier (Stage 2)
+│       └── voice.py            # log-mel baseline + pretrained WeSpeaker / ECAPA verifiers (Stage 2)
 ├── scripts/
 │   ├── inspect_datasets.py     # Stage 1 dataset inspection
 │   ├── prepare_data.py         # Stage 1 download + pair building
@@ -91,15 +92,17 @@ adaptive_mfa_project/
 │   ├── evaluate_keystroke.py   # Stage 2 keystroke EER / FAR / FRR (one sentence vs one sentence)
 │   ├── evaluate_keystroke_enrolment.py  # Stage 2 keystroke EER with 1-10 enrolment sentences
 │   ├── evaluate_face.py        # Stage 2 face EER / FAR / FRR on LFW
+│   ├── evaluate_voice.py       # Stage 2 voice EER / FAR / FRR on the mini VoxCeleb test speakers
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
 ├── results/
 │   └── dataset_inspection.md   # generated inspection report
-└── tests/                      # 40 tests, all passing
+└── tests/                      # 45 tests, all passing
     ├── test_metrics.py
     ├── test_pairs.py
     ├── test_prepare_data.py    # runs prepare_data.py on tiny fake datasets
     ├── test_keystroke.py       # keystroke pipeline on synthetic typists
-    └── test_face.py            # face pipeline on synthetic images (no weights needed)
+    ├── test_face.py            # face pipeline on synthetic images (no weights needed)
+    └── test_voice.py           # voice pipeline on synthetic speakers (no models needed)
 ```
 
 **Set up and run:**
@@ -351,6 +354,22 @@ The GPU was mostly waiting: reading the JPEG files and running MTCNN face detect
 
 **GPU usage during face run 2:** 1.1 min, utilization average 16% / peak 27%, 904 MiB peak memory, 35.5 W average power, 0.6 Wh, 56 °C maximum. Almost identical to run 1.
 
+### Stage 2: Voice verifier (pretrained, evaluation only; ready, not yet run)
+
+**Approach:** no training. Pretrained speaker models are measured on the 10 held-out test speakers (300 clips, 8,700 pairs: 4,350 same speaker, 4,350 different speakers).
+- **Training-data overlap:** all 30 mini VoxCeleb speakers come from VoxCeleb1's development set (IDs like `id10659`). The most common pretrained model, SpeechBrain ECAPA, was trained on VoxCeleb1 + VoxCeleb2, so it has **already heard our test speakers**.
+- **Main model: WeSpeaker ResNet34** (Wang et al., ICASSP 2023), trained on **VoxCeleb2 dev only** (5,994 speakers). VoxCeleb2's speakers do not overlap with VoxCeleb1's, so this model has **never heard our test speakers**: a fair test. Its published EER on the standard VoxCeleb1-O test is 0.72–0.87%. It runs through ONNX Runtime on 80-dim log-mel features.
+- **Comparison: SpeechBrain ECAPA-TDNN** (VoxCeleb1+2). Shows how much having heard the test speakers in training inflates the result.
+- **Baseline (no learning):** mean and spread of each clip's log-mel spectrum.
+- **Paper's Table I voice values:** FAR 2%, FRR 10%, crossover 6% (pitch and formant features).
+- **Caveat:** only 10 test speakers, so the result is a first estimate.
+- Model revisions are pinned, as with the datasets.
+
+```bash
+uv pip install onnxruntime
+python scripts/evaluate_voice.py               # writes results/voice_results.{md,json} and voice_scores.png
+```
+
 ### Planned stages
 
 - [x] **Stage 1: Dataset preparation.**
@@ -368,7 +387,7 @@ The GPU was mostly waiting: reading the JPEG files and running MTCNN face detect
   - [x] Keystroke: more epochs + all ~78,000 participants (run 3)
   - [x] Keystroke enrolment evaluation: **EER 2.49% with 10 enrolment sentences** (2.79% with 5, 5.12% with 1)
   - [x] Face verifier on LFW (pretrained FaceNet, evaluation only): **EER 0.67%, LFW accuracy 99.33%** (run 2, central face selection; run 1 with the largest face: 5.60%)
-  - [ ] Voice verifier on mini VoxCeleb (pretrained model, evaluation only)
+  - [ ] Voice verifier on mini VoxCeleb (pretrained WeSpeaker + ECAPA, evaluation only): code ready and tested, run on the server
 - [ ] **Stage 3: Degradation curves.** Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
 - [ ] **Stage 4: Context sensing.** Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [ ] **Stage 5: Learned trust function.** Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
@@ -395,6 +414,6 @@ Full generated report: [results/dataset_inspection.md](results/dataset_inspectio
 - **Fingerprint, iris and hand biometrics:** no real public datasets on Hugging Face (they are privacy-restricted and usually need signed licence agreements). The "iris" dataset on Hugging Face is the flower dataset. These factors will stay simulated with the paper's values.
 - **Device and network effects:** no public dataset records the same users logging in on different devices and networks. These effects will stay simulated unless we collect our own data.
 - **Licences:** LFW and VoxCeleb are for research use only, which suits a university project but not a commercial product.
-- **Voice evaluation may be optimistic:** mini VoxCeleb's speakers (IDs like `id10012`) come from the VoxCeleb1 *development* set, which popular pretrained speaker models (e.g. SpeechBrain ECAPA) were trained on. The standard unseen-speaker test set is VoxCeleb1-O (speakers `id10270`–`id10309`), available in the gated full VoxCeleb dataset.
+- **Voice training-data overlap (solved):** mini VoxCeleb's speakers come from the VoxCeleb1 *development* set, which popular pretrained speaker models (e.g. SpeechBrain ECAPA) were trained on. The main voice model is therefore WeSpeaker ResNet34, trained on VoxCeleb2 only, which has never heard these speakers; ECAPA is kept only as a comparison. Remaining limit: only 10 test speakers. The gated full VoxCeleb1 would give more.
 - **Mouse dynamics:** the only mouse dataset found is for bot detection, so mouse dynamics will stay simulated unless a per-user dataset is found.
 - **Compute:** the minimal version runs on a laptop CPU; full VoxCeleb, degradation sweeps and fine-tuning will run on the L4 GPU server.
