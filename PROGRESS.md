@@ -81,6 +81,7 @@ adaptive_mfa_project/
 │   ├── metrics.py              # shared EER / FAR / FRR calculation
 │   ├── degrade.py              # Stage 3: low light, motion blur, background noise
 │   ├── context.py              # Stage 4: motion and noise-type features
+│   ├── audio_tags.py           # Stage 4 run 2: pretrained AudioSet tagger (AST)
 │   ├── pairs.py                # same-person / different-person pair building
 │   ├── keystroke_data.py       # Aalto sentences -> padded key-timing sequences
 │   └── verifiers/
@@ -101,7 +102,7 @@ adaptive_mfa_project/
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
 ├── results/
 │   └── dataset_inspection.md   # generated inspection report
-└── tests/                      # 53 tests, all passing
+└── tests/                      # 54 tests, all passing
     ├── test_metrics.py
     ├── test_pairs.py
     ├── test_prepare_data.py    # runs prepare_data.py on tiny fake datasets

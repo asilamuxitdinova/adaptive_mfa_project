@@ -13,10 +13,15 @@ Stage 4: train and evaluate the two context classifiers.
      - leave-one-environment-out: the environment being tested was never seen in training,
        which shows whether the model learned *what kind of sound* hurts voice
 
+   Run 1 used hand-made features (they memorized the 17 environments and were at chance on unseen
+   ones). Run 2 adds a pretrained AudioSet model (AST, src/audio_tags.py) that already knows sounds
+   like speech babble, water and wind, and compares four feature types side by side.
+
 Final models are trained on all data and saved for Stage 6 and the website.
 
-Run from the project root (CPU, under a minute):
+Run from the project root (a few minutes; the AST model, ~350 MB, downloads on the first run):
     python scripts/train_context.py
+    python scripts/train_context.py --audio-tagger none     # run 1 only (no download)
 
 Outputs:
     results/context_results.json / .md
@@ -140,41 +145,87 @@ def harmful_environments(path: Path, snr: float, eer_limit: float):
     return {e for e, v in eer.items() if v >= eer_limit}, eer
 
 
-def evaluate_noise(data: Path, degradation: Path, snr: float, eer_limit: float, seed: int):
+VARIANTS = {
+    "handmade": "Hand-made features + random forest (run 1)",
+    "audioset_classes": "AudioSet class probabilities + logistic regression (run 2, main)",
+    "audioset_embedding": "AudioSet embedding + logistic regression",
+    "audioset_groups": "AudioSet sound groups only (babble, water/wind) + logistic regression",
+}
+MAIN_VARIANT = "audioset_classes"      # chosen before seeing results, so the headline is not cherry-picked
+
+
+def logistic():
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    return make_pipeline(StandardScaler(), LogisticRegression(C=0.1, class_weight="balanced", max_iter=5000))
+
+
+def evaluate_variant(X, y, env, is_test, make_model):
+    """Time split (train rows -> test rows) and leave-one-environment-out on all rows."""
+    time_pred = make_model().fit(X[~is_test], y[~is_test]).predict(X[is_test])
+    loeo = np.zeros_like(y)
+    for e in sorted(set(env)):
+        test = env == e
+        train_y = y[~test]
+        loeo[test] = make_model().fit(X[~test], train_y).predict(X[test]) if len(set(train_y)) == 2 else train_y[0]
+    return {"time_split": binary_report(y[is_test], time_pred), "leave_one_environment_out": binary_report(y, loeo),
+            "predicted_harmful_share": {e: float(loeo[env == e].mean()) for e in sorted(set(env))}}
+
+
+def evaluate_noise(data: Path, degradation: Path, snr: float, eer_limit: float, seed: int, tagger_name: str, device):
     from src.verifiers.voice import load_audio
     harmful, eer = harmful_environments(degradation, snr, eer_limit)
     resolve = lambda p: ROOT / p if not Path(p).is_absolute() else Path(p)   # noqa: E731
-    rows = {split: read_csv(data / "pairs" / f"noise_{split}.csv") for split in ("train", "test")}
-    feats = {split: np.stack([noise_features(load_audio(resolve(r["path"]))) for r in rs]) for split, rs in rows.items()}
-    env = {split: np.array([r["environment"] for r in rs]) for split, rs in rows.items()}
-    y = {split: np.array([int(e in harmful) for e in env[split]]) for split in rows}
-    desc = {r["environment"]: r["description"] for rs in rows.values() for r in rs}
-    print(f"noise: {len(env['train'])} train + {len(env['test'])} test clips from {len(desc)} environments; "
+    rows = read_csv(data / "pairs" / "noise_train.csv") + read_csv(data / "pairs" / "noise_test.csv")
+    n_train = len(read_csv(data / "pairs" / "noise_train.csv"))
+    is_test = np.arange(len(rows)) >= n_train
+    env = np.array([r["environment"] for r in rows])
+    y = np.array([int(e in harmful) for e in env])
+    desc = {r["environment"]: r["description"] for r in rows}
+    print(f"noise: {n_train} train + {len(rows) - n_train} test clips from {len(desc)} environments; "
           f"harmful (voice EER >= {eer_limit:.1%} at SNR {snr:g} dB): {', '.join(desc[e] for e in sorted(harmful))}")
+    audio = [load_audio(resolve(r["path"])) for r in rows]
 
-    time_pred = forest(seed).fit(feats["train"], y["train"]).predict(feats["test"])
-    X_all, y_all = np.concatenate([feats["train"], feats["test"]]), np.concatenate([y["train"], y["test"]])
-    env_all = np.concatenate([env["train"], env["test"]])
-    loeo_pred, loeo_prob = np.zeros_like(y_all), np.zeros(len(y_all))
-    for e in sorted(set(env_all)):
-        test = env_all == e
-        m = forest(seed).fit(X_all[~test], y_all[~test])
-        if len(m.classes_) == 2:
-            loeo_prob[test] = m.predict_proba(X_all[test])[:, 1]
-        else:
-            loeo_prob[test] = float(m.classes_[0])
-        loeo_pred[test] = (loeo_prob[test] >= 0.5).astype(int)
+    features = {"handmade": (np.stack([noise_features(w) for w in audio]), lambda: forest(seed), NOISE_FEATURE_NAMES)}
+    group_means = {}
+    if tagger_name == "ast":
+        from src.audio_tags import AudioTagger, group_scores
+        tagger = AudioTagger(device)
+        probs, embs = tagger(audio)
+        groups = group_scores(probs, tagger.labels)
+        logit = np.log(np.clip(probs, 1e-6, 1 - 1e-6) / (1 - np.clip(probs, 1e-6, 1 - 1e-6)))
+        features["audioset_classes"] = (logit, logistic, tagger.labels)
+        features["audioset_embedding"] = (embs, logistic, None)
+        features["audioset_groups"] = (np.stack([groups["babble"], groups["water_wind"]], 1), logistic,
+                                       ["babble", "water_wind"])
+        top = np.argsort(probs.mean(axis=0))[::-1]
+        for e in sorted(set(env)):
+            m = probs[env == e].mean(axis=0)
+            group_means[e] = {"babble": float(groups["babble"][env == e].mean()),
+                              "water_wind": float(groups["water_wind"][env == e].mean()),
+                              "top_classes": [(tagger.labels[i], round(float(m[i]), 3)) for i in np.argsort(m)[::-1][:3]]}
+        print(f"  AudioSet tagger: {probs.shape[1]} classes; most common overall: "
+              f"{', '.join(tagger.labels[i] for i in top[:5])}")
+
+    variants = {}
+    for name, (X, make_model, _) in features.items():
+        variants[name] = evaluate_variant(X, y, env, is_test, make_model)
+        ts, lo = variants[name]["time_split"], variants[name]["leave_one_environment_out"]
+        print(f"  {name:<19} time split {ts['balanced_accuracy']:.2%} | unseen environment: balanced accuracy "
+              f"{lo['balanced_accuracy']:.2%} (harmful recall {lo['recall_positive']:.2%}, "
+              f"harmless recall {lo['recall_negative']:.2%})")
+    main = MAIN_VARIANT if MAIN_VARIANT in features else "handmade"
+    X, make_model, names = features[main]
+    final = make_model().fit(X, y)
     per_env = {e: {"description": desc[e], "harmful": e in harmful, "voice_eer": eer.get(e),
-                   "predicted_harmful_share": float(loeo_pred[env_all == e].mean())} for e in sorted(set(env_all))}
-    final = forest(seed).fit(X_all, y_all)
+                   **{f"predicted_{v}": variants[v]["predicted_harmful_share"][e] for v in variants},
+                   **group_means.get(e, {})} for e in sorted(set(env))}
     result = {"harm_snr_db": snr, "harm_eer_limit": eer_limit, "harmful_environments": sorted(harmful),
-              "clips": int(len(y_all)), "time_split": binary_report(y["test"], time_pred),
-              "leave_one_environment_out": binary_report(y_all, loeo_pred),
-              "per_environment": per_env, "top_features": top_features(final, NOISE_FEATURE_NAMES)}
-    ts, lo = result["time_split"], result["leave_one_environment_out"]
-    print(f"  time split: accuracy {ts['accuracy']:.2%} | leave-one-environment-out: accuracy {lo['accuracy']:.2%} "
-          f"(harmful recall {lo['recall_positive']:.2%}, harmless recall {lo['recall_negative']:.2%})")
-    return result, final
+              "clips": int(len(y)), "tagger": tagger_name, "main_variant": main, "variants": variants,
+              "per_environment": per_env,
+              "top_features": top_features(final, names) if hasattr(final, "feature_importances_") else []}
+    return result, {"model": final, "variant": main, "features": names}
 
 
 def plot_noise(path, noise):
@@ -185,14 +236,23 @@ def plot_noise(path, noise):
     except ImportError:
         return
     envs = sorted(noise["per_environment"].items(), key=lambda kv: -(kv[1]["voice_eer"] or 0))
-    fig, ax = plt.subplots(figsize=(9, 4))
-    ax.bar([v["description"] for _, v in envs], [100 * v["predicted_harmful_share"] for _, v in envs],
-           color=["tab:red" if v["harmful"] else "tab:blue" for _, v in envs])
+    shown = [v for v in ("handmade", noise["main_variant"]) if v in noise["variants"]]
+    shown = list(dict.fromkeys(shown))
+    fig, ax = plt.subplots(figsize=(10, 4.2))
+    x = np.arange(len(envs))
+    width = 0.8 / len(shown)
+    for k, v in enumerate(shown):
+        ax.bar(x + (k - (len(shown) - 1) / 2) * width, [100 * e[f"predicted_{v}"] for _, e in envs], width,
+               label=VARIANTS[v], alpha=0.85)
+    for i, (_, e) in enumerate(envs):
+        if e["harmful"]:
+            ax.axvspan(i - 0.5, i + 0.5, color="red", alpha=0.07)
+    ax.set_xticks(x, [e["description"] for _, e in envs], rotation=60, ha="right")
     ax.set_ylabel("clips predicted 'hurts voice' (%)")
-    ax.set_title("Noise type, leave-one-environment-out (red = hurts voice in Stage 3)")
-    ax.tick_params(axis="x", rotation=60)
+    ax.set_title("Noise type on unseen environments (red background = hurts voice in Stage 3)")
     ax.set_ylim(0, 100)
     ax.grid(axis="y", alpha=0.3)
+    ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     print(f"  wrote {show(path)}")
@@ -206,17 +266,23 @@ def main():
     parser.add_argument("--degradation", type=Path, default=ROOT / "results" / "degradation_voice.json")
     parser.add_argument("--harm-snr", type=float, default=0.0, help="SNR (dB) at which harm is judged")
     parser.add_argument("--harm-eer", type=float, default=0.025, help="voice EER that counts as harmful")
+    parser.add_argument("--audio-tagger", choices=("ast", "none"), default="ast",
+                        help="pretrained AudioSet model for run 2's noise features (none = hand-made features only)")
+    parser.add_argument("--device", default="auto")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
 
     import joblib
+    import torch
+    device = ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
     motion, motion_model = evaluate_motion(args.data, args.seed)
-    noise, noise_model = evaluate_noise(args.data, args.degradation, args.harm_snr, args.harm_eer, args.seed)
+    noise, noise_model = evaluate_noise(args.data, args.degradation, args.harm_snr, args.harm_eer, args.seed,
+                                        args.audio_tagger, device)
 
     args.models.mkdir(parents=True, exist_ok=True)
     joblib.dump({"model": motion_model, "features": MOTION_FEATURE_NAMES, "window": WINDOW, "rate": 50,
                  "classes": {0: "still", 1: "moving"}}, args.models / "context_motion.joblib")
-    joblib.dump({"model": noise_model, "features": NOISE_FEATURE_NAMES, "rate": 16_000,
+    joblib.dump({**noise_model, "rate": 16_000, "tagger": noise["tagger"],
                  "classes": {0: "harmless for voice", 1: "hurts voice"}, "harmful_environments": noise["harmful_environments"]},
                 args.models / "context_noise.joblib")
 
@@ -224,7 +290,6 @@ def main():
     summary = {"date": str(date.today()), "motion": motion, "noise": noise}
     (args.results / "context_results.json").write_text(json.dumps(summary, indent=2))
     rf, rb = motion["random_forest"], motion["rule_baseline"]
-    ts, lo = noise["time_split"], noise["leave_one_environment_out"]
     labels = motion["activity_labels"]
     lines = ["# Context sensing results (Stage 4)", "",
              f"Generated {summary['date']} by `scripts/train_context.py`.", "",
@@ -243,18 +308,28 @@ def main():
               ", ".join(f"user {u}: {a:.1%}" for u, a in motion["per_user_accuracy"].items()), "",
               f"## Noise type: hurts voice or not ({noise['clips']:,} clips, 17 DEMAND environments)", "",
               f"Harmful = voice EER at SNR {noise['harm_snr_db']:g} dB of at least {noise['harm_eer_limit']:.1%} in "
-              f"Stage 3: {', '.join(noise['per_environment'][e]['description'] for e in noise['harmful_environments'])}.", "",
-              "| Test | Accuracy | Balanced accuracy | Harmful recall | Harmless recall |", "|---|---|---|---|---|",
-              f"| Time split (same environments, later recordings) | {ts['accuracy']:.2%} | {ts['balanced_accuracy']:.2%} | "
-              f"{ts['recall_positive']:.2%} | {ts['recall_negative']:.2%} |",
-              f"| Leave-one-environment-out (unseen environment) | {lo['accuracy']:.2%} | {lo['balanced_accuracy']:.2%} | "
-              f"{lo['recall_positive']:.2%} | {lo['recall_negative']:.2%} |", "",
-              "| Environment | Voice EER at SNR 0 dB | Harmful | Predicted harmful (unseen) |", "|---|---|---|---|"]
+              f"Stage 3: {', '.join(noise['per_environment'][e]['description'] for e in noise['harmful_environments'])}. "
+              "Balanced accuracy: 50% = chance.", "",
+              "| Features | Time split (same places) | Unseen environment | Harmful recall (unseen) | "
+              "Harmless recall (unseen) |", "|---|---|---|---|---|"]
+    for v, r in noise["variants"].items():
+        ts, lo = r["time_split"], r["leave_one_environment_out"]
+        lines.append(f"| {VARIANTS[v]} | {ts['balanced_accuracy']:.2%} | **{lo['balanced_accuracy']:.2%}** | "
+                     f"{lo['recall_positive']:.2%} | {lo['recall_negative']:.2%} |")
+    cols = list(noise["variants"])
+    has_groups = any("babble" in e for e in noise["per_environment"].values())
+    lines += ["", "Share of clips predicted 'hurts voice' when the environment was never seen in training:", "",
+              "| Environment | Voice EER at SNR 0 dB | Harmful | " + " | ".join(cols) +
+              (" | AudioSet: babble | AudioSet: water/wind | Top AudioSet classes |" if has_groups else " |"),
+              "|---|---|---|" + "---|" * len(cols) + ("---|---|---|" if has_groups else "")]
     for e, v in sorted(noise["per_environment"].items(), key=lambda kv: -(kv[1]["voice_eer"] or 0)):
-        lines.append(f"| {v['description']} | {v['voice_eer']:.2%} | {'yes' if v['harmful'] else 'no'} | "
-                     f"{v['predicted_harmful_share']:.0%} |")
-    lines += ["", "Most useful features: motion " + ", ".join(f"`{n}`" for n, _ in motion["top_features"]) +
-              "; noise " + ", ".join(f"`{n}`" for n, _ in noise["top_features"]) + "."]
+        row = (f"| {v['description']} | {v['voice_eer']:.2%} | {'yes' if v['harmful'] else 'no'} | " +
+               " | ".join(f"{v[f'predicted_{c}']:.0%}" for c in cols) + " |")
+        if has_groups:
+            row += (f" {v['babble']:.2f} | {v['water_wind']:.2f} | " +
+                    ", ".join(f"{n} ({p:.2f})" for n, p in v["top_classes"]) + " |")
+        lines.append(row)
+    lines += ["", "Most useful motion features: " + ", ".join(f"`{n}`" for n, _ in motion["top_features"]) + "."]
     (args.results / "context_results.md").write_text("\n".join(lines) + "\n")
     print(f"  wrote {show(args.results / 'context_results.md')}, context_results.json and models in {show(args.models)}")
     plot_noise(args.results / "context_noise.png", noise)

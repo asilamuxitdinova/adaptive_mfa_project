@@ -98,13 +98,26 @@ def test_train_context_end_to_end(tmp_path):
     write_fake_context_data(tmp_path)
     run = subprocess.run([sys.executable, "scripts/train_context.py", "--data", str(tmp_path / "data"),
                           "--results", str(tmp_path / "results"), "--models", str(tmp_path / "models"),
-                          "--degradation", str(tmp_path / "degradation_voice.json")],
+                          "--degradation", str(tmp_path / "degradation_voice.json"), "--audio-tagger", "none",
+                          "--device", "cpu"],
                          cwd=ROOT, capture_output=True, text=True)
     assert run.returncode == 0, run.stderr
     summary = json.loads((tmp_path / "results/context_results.json").read_text())
     assert summary["motion"]["users"] == 4
     assert summary["motion"]["random_forest"]["accuracy"] > 0.9               # walking vs sitting is easy here
     assert summary["noise"]["harmful_environments"] == ["PCAFETER", "PRESTO"]
-    assert summary["noise"]["leave_one_environment_out"]["accuracy"] > 0.9    # rhythm generalizes to unseen envs
+    handmade = summary["noise"]["variants"]["handmade"]
+    assert handmade["leave_one_environment_out"]["accuracy"] > 0.9           # rhythm generalizes to unseen envs here
+    assert summary["noise"]["main_variant"] == "handmade"                    # no tagger -> falls back
     assert (tmp_path / "models/context_motion.joblib").exists() and (tmp_path / "models/context_noise.joblib").exists()
-    assert "Leave-one-environment-out" in (tmp_path / "results/context_results.md").read_text()
+    assert "Unseen environment" in (tmp_path / "results/context_results.md").read_text()
+
+
+def test_audioset_group_scores_combine_class_probabilities():
+    from src.audio_tags import group_scores
+    labels = ["Speech", "Music", "Water", "Wind", "Crowd"]
+    probs = np.array([[0.5, 0.9, 0.0, 0.0, 0.5],      # speech + crowd -> babble likely
+                      [0.0, 0.9, 0.2, 0.5, 0.0]])     # water + wind
+    g = group_scores(probs, labels)
+    assert g["babble"] == pytest.approx([0.75, 0.0])      # 1 - (1-0.5)(1-0.5)
+    assert g["water_wind"] == pytest.approx([0.0, 0.6])   # 1 - (1-0.2)(1-0.5)
