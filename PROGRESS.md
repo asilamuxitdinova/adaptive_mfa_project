@@ -80,6 +80,7 @@ adaptive_mfa_project/
 ├── src/
 │   ├── metrics.py              # shared EER / FAR / FRR calculation
 │   ├── degrade.py              # Stage 3: low light, motion blur, background noise
+│   ├── context.py              # Stage 4: motion and noise-type features
 │   ├── pairs.py                # same-person / different-person pair building
 │   ├── keystroke_data.py       # Aalto sentences -> padded key-timing sequences
 │   └── verifiers/
@@ -96,17 +97,19 @@ adaptive_mfa_project/
 │   ├── evaluate_voice.py       # Stage 2 voice EER / FAR / FRR on the mini VoxCeleb test speakers
 │   ├── degrade_face.py         # Stage 3 face EER vs light and blur
 │   ├── degrade_voice.py        # Stage 3 voice EER vs background noise
+│   ├── train_context.py        # Stage 4 motion + noise-type classifiers
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
 ├── results/
 │   └── dataset_inspection.md   # generated inspection report
-└── tests/                      # 50 tests, all passing
+└── tests/                      # 53 tests, all passing
     ├── test_metrics.py
     ├── test_pairs.py
     ├── test_prepare_data.py    # runs prepare_data.py on tiny fake datasets
     ├── test_keystroke.py       # keystroke pipeline on synthetic typists
     ├── test_face.py            # face pipeline on synthetic images (no weights needed)
     ├── test_voice.py           # voice pipeline on synthetic speakers (no models needed)
-    └── test_degrade.py         # Stage 3 degradations and scripts
+    ├── test_degrade.py         # Stage 3 degradations and scripts
+    └── test_context.py         # Stage 4 classifiers on synthetic sensor data
 ```
 
 **Set up and run:**
@@ -479,6 +482,35 @@ python scripts/degrade_voice.py     # 17 environments x 6 levels, ~45 min (WeSpe
 
 These curves become the trust values in Stage 5.
 
+### Stage 4: Context sensing (ready, not yet run)
+
+**Goal:** let the phone tell which situation the user is in, so Stage 6 can switch factors on and off. **Light (lux) and noise level (dB) need no model**: phones measure them directly with the light sensor and the microphone. Two things do need one, and Stage 3 showed why:
+
+**1. Motion: moving vs still** (`scripts/train_context.py`, smartphone IMU data):
+- **Why:** walking-level motion blur raised face EER 7×.
+- **Data:** 8 users, 79 labelled segments (walking, upstairs, downstairs, sitting, standing), accelerometer + gyroscope at 50 Hz, cut into 2.56-second windows with 50% overlap (standard in activity recognition).
+- **Features:** 72 features: statistics per axis and of the total, jerk, and the dominant rhythm (e.g. ~2 steps per second).
+- **Classifier:** a random forest.
+- **Tested leave-one-user-out:** train on 7 people, test on the 8th, so the result holds for new people.
+- **Compared with:** a simple rule (moving if the acceleration varies more than a threshold). Also reports the 5-activity accuracy.
+
+**2. Noise type: does this background hurt voice?** (DEMAND clips):
+- **Why:** at the same 70 dB, a car left voice untouched but a restaurant raised EER 10×.
+- **Label from Stage 3's measurements:** an environment counts as harmful if voice EER at SNR 0 dB reached 2.5%. That is expected to be restaurant, cafeteria, river, meeting room and park.
+- **Features (68):** loudness-independent, since the level is measured separately:
+  - the shape of the log-mel spectrum
+  - spectral flatness and flux
+  - **speech rhythm**: how much the speech-band energy pulses at 2–8 Hz, the syllable rate of human speech
+- **Tested two ways:**
+  - **time split:** the same environments, later recordings
+  - **leave-one-environment-out:** the tested environment was never seen in training, so this shows whether the model learned *what kind of sound* hurts voice
+
+**Outputs:** `results/context_results.{md,json}`, a per-environment chart (`results/context_noise.png`), and the final models `models/context_{motion,noise}.joblib` for Stage 6 and the website.
+
+```bash
+python scripts/train_context.py      # CPU, about a minute; needs results/degradation_voice.json from Stage 3
+```
+
 ### Planned stages
 
 - [x] **Stage 1: Dataset preparation.**
@@ -498,7 +530,7 @@ These curves become the trust values in Stage 5.
   - [x] Face verifier on LFW (pretrained FaceNet, evaluation only): **EER 0.67%, LFW accuracy 99.33%** (run 2, central face selection; run 1 with the largest face: 5.60%)
   - [x] Voice verifier on mini VoxCeleb: **EER 1.38%** (WeSpeaker, never heard these speakers); ECAPA 1.31%; baseline 35.95%
 - [x] **Stage 3: Degradation curves.** ✅ Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
-- [ ] **Stage 4: Context sensing.** Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
+- [ ] **Stage 4: Context sensing.** *(code ready and tested; run on the server)* Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [ ] **Stage 5: Learned trust function.** Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
 - [ ] **Stage 6: Adaptive selector.** Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
 - [ ] **Stage 7: Evaluation.** Compare adaptive, static and random selection using measured trust and failure rates, and compare against the paper's results.
