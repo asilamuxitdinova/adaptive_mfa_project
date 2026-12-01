@@ -11,7 +11,7 @@ Tracks the progress of turning the adaptive MFA approach from the paper below in
 | Step | Description | Status |
 |---|---|---|
 | 1 | Simulation demo of the paper's adaptive selection approach | ✅ Done |
-| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**; Stage 3 (degradation curves) next |
+| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 (context sensing) next |
 
 ---
 
@@ -392,7 +392,7 @@ python scripts/evaluate_voice.py               # writes results/voice_results.{m
 
 **Compute:** about 35 s in total. WeSpeaker ran on the CPU (ONNX Runtime, 26 s) and ECAPA on the GPU (8 s). The GPU log caught only one sample (978 MiB, 22% utilization), so no GPU table is needed: voice evaluation is cheap enough for Stage 3's many noisy re-runs.
 
-### Stage 3: Degradation curves (ready, not yet run)
+### Stage 3: Degradation curves ✅
 
 **Goal:** measure how each verifier's error grows as conditions get worse. This replaces the paper's hand-made T-matrix with measured numbers. **Only the login sample is degraded:** users enrol once in good conditions, then log in wherever they are.
 
@@ -416,6 +416,69 @@ python scripts/degrade_face.py      # ~13 conditions x ~1.5 min on the L4
 python scripts/degrade_voice.py     # 17 environments x 6 levels, ~45 min (WeSpeaker on CPU)
 ```
 
+**Face results (2026-12-01):** 6,000 LFW pairs; 4,576 login photos degraded per condition.
+
+| Login photo | EER | FRR when FAR = 1% | Face found |
+|---|---|---|---|
+| Original | 0.67% | 0.53% | 100% |
+| 1000 lux | 0.70% | 0.53% | 100% |
+| 300 lux (reference) | 0.67% | 0.57% | 100% |
+| 100 lux | 0.70% | 0.50% | 100% |
+| 30 lux | 0.87% | 0.80% | 100% |
+| 10 lux | 1.93% | 3.00% | 100% |
+| 3 lux | 13.90% | 36.27% | 99.32% |
+| 1 lux | **47.67%** (chance) | 98.43% | **39.88%** |
+| Motion blur 3 px | 0.70% | 0.57% | 100% |
+| Motion blur 6 px | 0.97% | 0.87% | 100% |
+| Motion blur 10 px | 1.80% | 2.70% | 100% |
+| Motion blur 15 px | 4.70% | 12.87% | 99.89% |
+| Motion blur 25 px | 12.27% | 48.07% | 96.90% |
+
+- **The paper's 100–1000 lux rule is too strict:** the error stays flat from 1000 down to **30 lux** (EER 0.7–0.9%) and only roughly triples at 10 lux (1.9%). Face is still usable in a dim room.
+- **There is a sharp cliff below 10 lux:** at 3 lux, EER jumps to 14% and a third of real users are rejected at FAR 1%; at 1 lux, the verifier is at chance (48%) and **MTCNN cannot even find a face in 60% of the photos**. So face should be switched off below about 10 lux, not 100.
+- **The failure mode changes:** at 3 lux faces are still found (99%) but recognised wrongly, because the noise hides identity details. At 1 lux detection itself fails. A real system can use "no face found" as a free signal to fall back to another factor.
+- **Motion blur hurts gradually:** small blur (≤ 6 px, a slightly shaky hand) barely matters. 15 px (walking) raises EER 7× to 4.7%, and 25 px to 12%. Unlike low light, faces are still found, so the model is fooled rather than blinded. This supports the paper's rule that face needs a still user, now with numbers.
+- **Example photos:** `results/degradation_face_examples.png` shows one login photo under every condition (useful for slides and the website). The chart is `results/degradation_face.png`.
+- **Caveat:** the lux axis depends on the assumed camera values (sensor noise model in `src/degrade.py`): a better phone camera would shift the cliff to darker scenes. The *shape* (flat, then a sharp cliff) is the robust finding.
+
+**Voice results (2026-12-01):** 8,700 pairs; the 300 login clips get real DEMAND noise; 17 environments × 6 levels = 102 conditions. Without noise: EER 1.38%. Ambient dB assumes speech at 65 dB.
+
+| EER | SNR 30 (~35 dB) | 20 (~45 dB) | 10 (~55 dB) | 5 (~60 dB) | 0 (~65 dB) | −5 (~70 dB) |
+|---|---|---|---|---|---|---|
+| **Average of 17 environments** | 1.38% | 1.38% | 1.44% | **1.59%** | 2.14% | **4.07%** |
+| Restaurant (worst) | 1.40% | 1.38% | 1.77% | 2.69% | 5.31% | **14.48%** |
+| Meeting room | 1.38% | 1.38% | 1.43% | 1.70% | 2.90% | 8.92% |
+| Cafeteria | 1.38% | 1.38% | 1.43% | 1.61% | 3.08% | 8.07% |
+| River | 1.40% | 1.40% | 1.47% | 1.89% | 3.06% | 6.94% |
+| Park | 1.38% | 1.40% | 1.54% | 1.86% | 2.78% | 4.53% |
+| Metro | 1.38% | 1.40% | 1.43% | 1.49% | 2.05% | 4.09% |
+| Train station | 1.38% | 1.40% | 1.43% | 1.61% | 2.11% | 3.91% |
+| Public square | 1.38% | 1.38% | 1.38% | 1.43% | 1.68% | 2.71% |
+| Traffic | 1.38% | 1.40% | 1.40% | 1.40% | 1.77% | 2.55% |
+| Kitchen | 1.38% | 1.38% | 1.45% | 1.52% | 1.63% | 1.98% |
+| Living room | 1.38% | 1.38% | 1.40% | 1.45% | 1.59% | 1.95% |
+| Sports field | 1.38% | 1.40% | 1.40% | 1.40% | 1.47% | 1.70% |
+| Bus | 1.38% | 1.36% | 1.38% | 1.38% | 1.43% | 1.61% |
+| Hallway | 1.38% | 1.36% | 1.38% | 1.38% | 1.40% | 1.54% |
+| Laundry room | 1.38% | 1.38% | 1.38% | 1.38% | 1.38% | 1.40% |
+| Office | 1.38% | 1.38% | 1.38% | 1.40% | 1.40% | 1.40% |
+| Car | 1.38% | 1.36% | 1.38% | 1.38% | 1.38% | 1.38% |
+
+- **The kind of noise matters more than its loudness:** at the same 70 dB, a car or office leaves voice untouched (1.4%), while a restaurant raises EER 10× (14.5%). The worst environments are full of **other people talking** (restaurant, cafeteria, meeting room): babble sounds like speech, so it confuses a speaker model. Steady machine-like noise (car, bus, laundry, office hum) is easy to ignore.
+- **The paper's 60 dB limit is about right on average, but too blunt:** up to 60 dB, the average EER barely moves (1.38% → 1.59%), and even the worst case (restaurant, 2.7%) stays usable. Above 60 dB, babble environments degrade quickly while steady ones stay fine. A better rule depends on **noise type + level**, not level alone.
+- **Even in noise, modern voice beats the paper's assumption:** the average at 70 dB (4.07%) is still below the paper's crossover of 6% for clean conditions.
+- **For the adaptive selector:** a noise classifier (or simply measuring whether the background contains speech) would let the system keep voice in a loud car but drop it in a busy restaurant.
+- Chart: `results/degradation_voice.png` (EER vs ambient dB, one line per environment category, with the paper's 60 dB limit).
+
+**Compute (face and voice ran in parallel, 2026-12-01):** face took ~25 min on the GPU (13 conditions, ~1–3 min each; low-light conditions are slower because the noise is generated on the CPU). Voice took ~55 min, mostly on the CPU (WeSpeaker via ONNX Runtime; ~43 s per condition while face was running, ~24 s afterwards). GPU log over the whole run: 25.9 min active, utilization average 7% / peak 79%, 920 MiB peak memory, average 36.9 W, **15.9 Wh**, 78 °C maximum.
+
+**Summary: the measured "T-matrix".** Instead of the paper's guessed preferences, we now have measured error curves:
+- **Face** depends on **light** (fine down to ~30 lux, unusable below ~3 lux) and **motion** (EER ×7 at walking-level blur).
+- **Voice** depends on **noise type and level** (fine up to ~60 dB; babble above 60 dB is the problem).
+- **Keystroke** is unaffected by light and noise.
+
+These curves become the trust values in Stage 5.
+
 ### Planned stages
 
 - [x] **Stage 1: Dataset preparation.**
@@ -434,7 +497,7 @@ python scripts/degrade_voice.py     # 17 environments x 6 levels, ~45 min (WeSpe
   - [x] Keystroke enrolment evaluation: **EER 2.49% with 10 enrolment sentences** (2.79% with 5, 5.12% with 1)
   - [x] Face verifier on LFW (pretrained FaceNet, evaluation only): **EER 0.67%, LFW accuracy 99.33%** (run 2, central face selection; run 1 with the largest face: 5.60%)
   - [x] Voice verifier on mini VoxCeleb: **EER 1.38%** (WeSpeaker, never heard these speakers); ECAPA 1.31%; baseline 35.95%
-- [ ] **Stage 3: Degradation curves.** *(code ready and tested; run on the server)* Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
+- [x] **Stage 3: Degradation curves.** ✅ Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
 - [ ] **Stage 4: Context sensing.** Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [ ] **Stage 5: Learned trust function.** Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
 - [ ] **Stage 6: Adaptive selector.** Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
