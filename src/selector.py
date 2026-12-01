@@ -79,6 +79,11 @@ class Selector:
         best = max(score for score, _ in scored)
         return rng.choice([s for score, s in scored if score >= best - NEAR_BEST]), True
 
+    def can_reach(self, ctx, kind, max_eer=None):
+        """Whether any set (repeats allowed) reaches the required trust here."""
+        return any(self.set_trust(s, ctx, kind) >= self.required
+                   for s in self._candidates(ctx, kind, use_environment=True, max_eer=max_eer))
+
     def optimal(self, ctx):
         """Static: best Table II set for this device and network, ignoring the situation and history."""
         base = {k: ctx[k] for k in ("device", "medium")}

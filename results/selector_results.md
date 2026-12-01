@@ -2,13 +2,13 @@
 
 2,000 simulated sessions x 8 logins = 16,000 logins in random situations. Outcomes use the error rates measured in Stages 2-4 for each situation; impostor = zero-effort, factors independent, each at its EER threshold. Generated 2026-12-01 by `scripts/evaluate_selector.py`.
 
-| Strategy | Genuine user gets in | Impostor gets in | Factors per login | Used a failing factor (EER >= 20%) | Same set twice in a row | Could not reach trust 2.5 |
-|---|---|---|---|---|---|---|
-| Adaptive, learned trust + EER <= 5% guard (ours) | 95.13% | 0.0134% | 2.58 | 0.0% | 3.2% | 4.1% |
-| Adaptive, learned trust | 93.78% | 0.0106% | 2.67 | 1.6% | 0.3% | 0.3% |
-| Adaptive, paper's trust + rules | 95.12% | 0.0295% | 2.38 | 0.0% | 11.2% | 17.2% |
-| Optimal (static) | 93.35% | 0.0130% | 2.75 | 2.2% | 48.7% | n/a |
-| Random | 94.47% | 0.0747% | 2.00 | 3.0% | 14.3% | n/a |
+| Strategy | Genuine user gets in | Impostor gets in | Factors per login | Used a failing factor (EER >= 20%) | Same set twice in a row | No set reaches trust 2.5 | Only a repeat reaches 2.5 |
+|---|---|---|---|---|---|---|---|
+| Adaptive, learned trust + EER <= 5% guard (ours) | 95.13% | 0.0134% | 2.58 | 0.0% | 3.2% | 1.0% | 3.1% |
+| Adaptive, learned trust | 93.78% | 0.0106% | 2.67 | 1.6% | 0.3% | 0.0% | 0.3% |
+| Adaptive, paper's trust + rules | 95.12% | 0.0295% | 2.38 | 0.0% | 11.2% | 9.9% | 7.3% |
+| Optimal (static) | 93.35% | 0.0130% | 2.75 | 2.2% | 48.7% | n/a | n/a |
+| Random | 94.47% | 0.0747% | 2.00 | 3.0% | 14.3% | n/a | n/a |
 
 **Genuine user gets in, by situation** (a login can be in several groups):
 

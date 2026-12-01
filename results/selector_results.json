@@ -18,6 +18,8 @@
       "repeat_rate": 0.0320625,
       "mean_true_trust": 3.5886068668083437,
       "insufficient_rate": 0.0406875,
+      "no_set_rate": 0.0099375,
+      "repeat_only_rate": 0.03075,
       "by_situation": {
         "dark (< 10 lux)": {
           "genuine": 0.9482516626367822,
@@ -59,6 +61,8 @@
       "repeat_rate": 0.002875,
       "mean_true_trust": 3.637509865360924,
       "insufficient_rate": 0.002875,
+      "no_set_rate": 0.0,
+      "repeat_only_rate": 0.002875,
       "by_situation": {
         "dark (< 10 lux)": {
           "genuine": 0.8856263337874333,
@@ -100,6 +104,8 @@
       "repeat_rate": 0.112,
       "mean_true_trust": 3.3405205539071052,
       "insufficient_rate": 0.1721875,
+      "no_set_rate": 0.0994375,
+      "repeat_only_rate": 0.07275,
       "by_situation": {
         "dark (< 10 lux)": {
           "genuine": 0.9478250204513773,
@@ -141,6 +147,8 @@
       "repeat_rate": 0.4865625,
       "mean_true_trust": 3.6802547840023254,
       "insufficient_rate": null,
+      "no_set_rate": null,
+      "repeat_only_rate": null,
       "by_situation": {
         "dark (< 10 lux)": {
           "genuine": 0.8766937011531715,
@@ -182,6 +190,8 @@
       "repeat_rate": 0.14325,
       "mean_true_trust": 2.9592162552718584,
       "insufficient_rate": null,
+      "no_set_rate": null,
+      "repeat_only_rate": null,
       "by_situation": {
         "dark (< 10 lux)": {
           "genuine": 0.869497420012807,

@@ -136,6 +136,9 @@ def run(sel, truth, sessions, seed):
                                       ("paper_adaptive", "paper", None)):
                 picks[name], ok = sel.adaptive(ctx, previous[name], rng, kind, guard)
                 stats[name]["insufficient"].append(not ok)
+                reachable = ok or sel.can_reach(ctx, kind, guard)
+                stats[name]["no_set"].append(not reachable)              # no set at all reaches the target
+                stats[name]["repeat_only"].append(not ok and reachable)  # only the previous set would
                 previous[name] = picks[name]
             picks["optimal"], picks["random"] = sel.optimal(ctx), sel.random(ctx, rng)
             for s, factors in picks.items():
@@ -153,6 +156,8 @@ def run(sel, truth, sessions, seed):
                       "mean_factors": float(np.mean(st["size"])), "failing_factor_rate": float(np.mean(st["failing"])),
                       "repeat_rate": float(np.mean(st["repeat"])), "mean_true_trust": float(np.mean(st["true_trust"])),
                       "insufficient_rate": float(np.mean(st["insufficient"])) if st["insufficient"] else None,
+                      "no_set_rate": float(np.mean(st["no_set"])) if st["no_set"] else None,
+                      "repeat_only_rate": float(np.mean(st["repeat_only"])) if st["repeat_only"] else None,
                       "by_situation": {tag: {k: float(np.mean(v)) for k, v in d.items()} | {"n": len(d["genuine"])}
                                        for tag, d in by_situation[s].items()}}
     return summary
@@ -232,11 +237,13 @@ def main():
              "Outcomes use the error rates measured in Stages 2-4 for each situation; impostor = zero-effort, "
              f"factors independent, each at its EER threshold. Generated {out['date']} by `scripts/evaluate_selector.py`.", "",
              "| Strategy | Genuine user gets in | Impostor gets in | Factors per login | Used a failing factor "
-             "(EER >= 20%) | Same set twice in a row | Could not reach trust 2.5 |", "|---|---|---|---|---|---|---|"]
+             "(EER >= 20%) | Same set twice in a row | No set reaches trust 2.5 | Only a repeat reaches 2.5 |",
+             "|---|---|---|---|---|---|---|---|"]
     for s, r in summary.items():
-        ins = f"{r['insufficient_rate']:.1%}" if r["insufficient_rate"] is not None else "n/a"
+        rate = lambda k: f"{r[k]:.1%}" if r.get(k) is not None else "n/a"   # noqa: E731
         lines.append(f"| {STRATEGIES[s]} | {r['genuine_pass']:.2%} | {r['impostor_accept']:.4%} | {r['mean_factors']:.2f} | "
-                     f"{r['failing_factor_rate']:.1%} | {r['repeat_rate']:.1%} | {ins} |")
+                     f"{r['failing_factor_rate']:.1%} | {r['repeat_rate']:.1%} | {rate('no_set_rate')} | "
+                     f"{rate('repeat_only_rate')} |")
     tags = ["good conditions", "dim (10-100 lux)", "dark (< 10 lux)", "loud (>= 65 dB)", "walking"]
     lines += ["", "**Genuine user gets in, by situation** (a login can be in several groups):", "",
               "| Strategy | " + " | ".join(f"{t} (n={summary['random']['by_situation'].get(t, {}).get('n', 0):,})"

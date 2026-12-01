@@ -1,0 +1,694 @@
+<title>Context-Aware MFA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Adaptive multi-factor authentication that picks login checks from measured error rates: live simulator and results.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a sensor console. A narrow reading column for prose; the simulator and charts break out to a wider grid.
+   Teal = our learned method, ochre = the paper's method, grey = baselines; red only for failure. */
+:root {
+  --bg: #f3f6f5; --surface: #ffffff; --sunk: #e9efed; --ink: #142220; --muted: #586764; --line: #d5dedb;
+  --ours: #0a7a70; --ours-soft: #d7efec; --paper: #a85d07; --paper-soft: #f6e6d2; --other: #7d8a87;
+  --bad: #c2362f; --bad-soft: #f8dcd9; --good: #2c7a4b;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --wide: 1120px; --read: 68ch; --radius: 6px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1514; --surface: #151f1d; --sunk: #1b2725; --ink: #e3ecea; --muted: #97a6a3; --line: #2a3735;
+  --ours: #43c4b5; --ours-soft: #173b37; --paper: #e5a24f; --paper-soft: #3d2c16; --other: #8b9895;
+  --bad: #f2776d; --bad-soft: #432220; --good: #63c48a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1514; --surface: #151f1d; --sunk: #1b2725; --ink: #e3ecea; --muted: #97a6a3; --line: #2a3735;
+  --ours: #43c4b5; --ours-soft: #173b37; --paper: #e5a24f; --paper-soft: #3d2c16; --other: #8b9895;
+  --bad: #f2776d; --bad-soft: #432220; --good: #63c48a; color-scheme: dark }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); margin: 0; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: var(--wide); margin: 0 auto; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.12; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 700; }
+h2 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); font-weight: 600; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+p { margin: 0; max-width: var(--read); }
+a { color: var(--ours); }
+:focus-visible { outline: 2px solid var(--ours); outline-offset: 2px; }
+.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font: 500 0.75rem/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+.ours { color: var(--ours); } .paper { color: var(--paper); }
+
+/* header */
+header.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+header.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 10px; flex-wrap: wrap; }
+.brand { font: 600 1rem/1 var(--display); letter-spacing: 0.01em; display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.brand svg { flex: none; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav a { font: 500 0.85rem/1 var(--body); color: var(--muted); text-decoration: none; padding: 8px 10px; border-radius: var(--radius); }
+nav a:hover { color: var(--ink); background: var(--sunk); }
+
+/* hero */
+.hero { padding-block: 56px 32px; }
+.hero .wrap { display: grid; gap: 20px; }
+.hero .lead { font-size: 1.15rem; color: var(--muted); max-width: 62ch; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
+.stat .big { font: 600 2rem/1.1 var(--display); }
+.stat .big.ours { color: var(--ours); }
+.stat p { font-size: 0.9rem; color: var(--muted); }
+@media (max-width: 720px) { .stats { grid-template-columns: 1fr; } }
+
+section { padding-block: 40px; }
+section > .wrap > .intro { display: grid; gap: 10px; margin-bottom: 24px; }
+
+/* simulator */
+.sim { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 880px) { .sim { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.controls { display: grid; gap: 16px; }
+.field { display: grid; gap: 6px; }
+.field label, .field .label { font: 600 0.82rem/1.3 var(--body); display: flex; justify-content: space-between; gap: 8px; }
+.field .val { font: 500 0.82rem/1.3 var(--mono); color: var(--ours); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.seg button { font: 500 0.85rem/1 var(--body); padding: 9px 6px; border: 0; background: var(--surface); color: var(--muted); cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+input[type="range"] { width: 100%; accent-color: var(--ours); }
+select { font: 400 0.9rem/1.2 var(--body); padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); width: 100%; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 500; }
+.check input { width: 18px; height: 18px; accent-color: var(--ours); }
+.hint { font-size: 0.78rem; color: var(--muted); }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { font: 500 0.8rem/1 var(--body); padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.chip-btn:hover { border-color: var(--ours); color: var(--ours); }
+
+.out { display: grid; gap: 16px; min-width: 0; }
+.picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 620px) { .picks { grid-template-columns: 1fr; } }
+.pick { border-top: 4px solid var(--other); display: grid; gap: 12px; align-content: start; }
+.pick.ours-card { border-top-color: var(--ours); }
+.pick.paper-card { border-top-color: var(--paper); }
+.pick h3 { font-size: 1rem; }
+.factor-pills { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; }
+.pill { font: 500 0.85rem/1 var(--body); padding: 8px 10px; border-radius: 999px; background: var(--sunk); display: inline-flex; gap: 6px; align-items: center; }
+.pill .num { font-size: 0.75rem; color: var(--muted); }
+.meter { display: grid; gap: 4px; }
+.meter .track { position: relative; height: 10px; background: var(--sunk); border-radius: 5px; overflow: hidden; }
+.meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; transition: width .3s; }
+.meter .req { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.meter .legend { display: flex; justify-content: space-between; font: 400 0.75rem/1.2 var(--mono); color: var(--muted); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 0.88rem; }
+.kv .num { text-align: right; }
+.warn { font-size: 0.82rem; color: var(--bad); font-weight: 500; }
+.again { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { font: 600 0.88rem/1 var(--body); padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--ink); background: var(--ink); color: var(--surface); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font: 600 0.75rem/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.num, th.num { text-align: right; }
+.tag { font: 500 0.72rem/1 var(--mono); padding: 4px 6px; border-radius: 4px; white-space: nowrap; }
+.tag.off { background: var(--bad-soft); color: var(--bad); }
+.tag.ok { background: var(--ours-soft); color: var(--ours); }
+.tag.guard { background: var(--paper-soft); color: var(--paper); }
+
+/* results */
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.figure { display: grid; gap: 10px; }
+.figure figcaption { font-size: 0.85rem; color: var(--muted); max-width: 70ch; }
+figure { margin: 0; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font: 400 11px var(--mono); }
+.chart .axis line, .chart .axis path { stroke: var(--line); }
+.chart .grid line { stroke: var(--line); stroke-dasharray: 2 3; }
+.chart .l-ours { stroke: var(--ours); fill: none; stroke-width: 2.5; }
+.chart .l-ours2 { stroke: var(--ours); fill: none; stroke-width: 2; stroke-dasharray: 6 4; }
+.chart .l-paper { stroke: var(--paper); fill: none; stroke-width: 2; }
+.chart .l-other { stroke: var(--other); fill: none; stroke-width: 2; stroke-dasharray: 3 3; }
+.chart .l-bad { stroke: var(--bad); fill: none; stroke-width: 2; }
+.chart .d-ours { fill: var(--ours); } .chart .d-paper { fill: var(--paper); } .chart .d-bad { fill: var(--bad); } .chart .d-other { fill: var(--other); }
+.chart .band { fill: var(--paper-soft); }
+.chart .lbl { fill: var(--ink); font-weight: 500; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8rem; color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key i { width: 18px; height: 3px; display: inline-block; border-radius: 2px; }
+.stage { display: grid; gap: 18px; padding-block: 28px; border-top: 1px solid var(--line); }
+.stage:first-of-type { border-top: 0; }
+.stage-head { display: grid; gap: 8px; }
+.heat td.cell { text-align: center; font: 500 0.78rem/1 var(--mono); min-width: 58px; }
+.callout { background: var(--sunk); border-radius: var(--radius); padding: 14px 16px; font-size: 0.92rem; max-width: 80ch; }
+.callout strong { font-weight: 600; }
+
+/* method */
+.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: s; }
+@media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
+.steps li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 6px; align-content: start; counter-increment: s; }
+.steps li::before { content: "Stage " counter(s); font: 500 0.72rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ours); }
+.steps p { font-size: 0.9rem; color: var(--muted); }
+.limits { display: grid; gap: 8px; padding-left: 20px; margin: 0; max-width: 80ch; }
+footer { border-top: 1px solid var(--line); padding-block: 28px 40px; font-size: 0.85rem; color: var(--muted); }
+footer .wrap { display: grid; gap: 8px; }
+</style>
+<!--BODY-->
+<header class="bar gutter">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Context-Aware MFA, back to top">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7.5" cy="11" r="2.4" fill="var(--ours)"/><circle cx="14.5" cy="11" r="2.4" fill="none" stroke="var(--paper)" stroke-width="1.6"/></svg>
+      Context-Aware MFA
+    </a>
+    <nav aria-label="Sections">
+      <a href="#simulator">Simulator</a>
+      <a href="#results">Results</a>
+      <a href="#method">Method</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero gutter">
+    <div class="wrap">
+      <span class="eyebrow">Adaptive multi-factor authentication · built on Nag, Roy &amp; Dasgupta, IEEE SSCI 2015</span>
+      <h1>Ask for the login checks that work in this room, right now</h1>
+      <p class="lead">A face check fails in the dark, a voice check fails in a busy restaurant. The original method switches factors on and off with fixed rules and literature error rates. We measured the real error rates of face, voice and typing-rhythm verifiers under changing light, noise and motion, and let those measurements decide which checks to ask for.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+
+  <section id="simulator" class="gutter" aria-labelledby="sim-title">
+    <div class="wrap">
+      <div class="intro">
+        <span class="eyebrow">Live simulator</span>
+        <h2 id="sim-title">Change the situation, watch the choice change</h2>
+        <p class="muted">Both methods use the paper's selection rules: reach trust 2.5 with as few factors as possible, and never ask for the same set twice in a row. They differ in how much each factor is trusted. Ours uses error rates measured for this exact situation; the paper uses fixed values and on/off rules.</p>
+      </div>
+      <div class="sim">
+        <div class="panel controls" aria-label="Situation">
+          <div class="field">
+            <span class="label">Try a situation</span>
+            <div class="presets" id="presets"></div>
+          </div>
+          <div class="field">
+            <span class="label">Device</span>
+            <div class="seg" role="group" aria-label="Device" id="device"></div>
+          </div>
+          <div class="field">
+            <span class="label">Network</span>
+            <div class="seg" role="group" aria-label="Network" id="medium"></div>
+          </div>
+          <div class="field">
+            <label for="lux">Light <span class="val" id="lux-val"></span></label>
+            <input type="range" id="lux" min="0" max="1000" step="1" aria-describedby="lux-hint">
+            <span class="hint" id="lux-hint">1 lux ≈ moonlit room · 30 ≈ dim living room · 300 ≈ office · 1000+ ≈ daylight</span>
+          </div>
+          <div class="field">
+            <label for="noise">Background noise <span class="val" id="noise-val"></span></label>
+            <input type="range" id="noise" min="30" max="75" step="1">
+          </div>
+          <div class="field">
+            <label for="env">Kind of background sound</label>
+            <select id="env"></select>
+            <span class="hint" id="env-hint"></span>
+          </div>
+          <label class="check"><input type="checkbox" id="moving"> User is walking</label>
+          <div class="field">
+            <label for="enrolled">Typing samples enrolled <span class="val" id="enrolled-val"></span></label>
+            <input type="range" id="enrolled" min="1" max="10" step="1">
+          </div>
+        </div>
+
+        <div class="out">
+          <div class="picks">
+            <div class="panel pick ours-card" aria-live="polite">
+              <h3 class="ours">Our method asks for</h3>
+              <div class="factor-pills" id="ours-pills"></div>
+              <div class="meter" id="ours-meter"></div>
+              <div class="kv" id="ours-kv"></div>
+              <div class="warn" id="ours-warn"></div>
+            </div>
+            <div class="panel pick paper-card" aria-live="polite">
+              <h3 class="paper">Paper's method asks for</h3>
+              <div class="factor-pills" id="paper-pills"></div>
+              <div class="meter" id="paper-meter"></div>
+              <div class="kv" id="paper-kv"></div>
+              <div class="warn" id="paper-warn"></div>
+            </div>
+          </div>
+          <div class="again">
+            <button class="btn" id="next">Next login, same situation</button>
+            <button class="btn ghost" id="reset">Forget previous logins</button>
+            <span class="hint" id="login-count"></span>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table aria-label="Each factor in this situation">
+                <thead><tr><th>Factor</th><th class="num">Measured error now</th><th class="num">Trust, ours</th><th class="num">Trust, paper</th><th>Status</th></tr></thead>
+                <tbody id="factor-rows"></tbody>
+              </table>
+            </div>
+            <p class="hint" style="margin-top:10px">Error = equal error rate (EER): the rate at which impostors get in and real users are turned away, at the balance point. Fingerprint has no public data, so it keeps the paper's 2%.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" class="gutter" aria-labelledby="res-title">
+    <div class="wrap">
+      <div class="intro">
+        <span class="eyebrow">Results</span>
+        <h2 id="res-title">What we measured</h2>
+        <p class="muted">Every number below comes from public datasets and pretrained or trained models, evaluated on people the models never saw in training.</p>
+      </div>
+
+      <div class="stage">
+        <div class="stage-head">
+          <span class="eyebrow">Stage 2 · each verifier on its own</span>
+          <h3>Modern verifiers are more accurate than the paper assumed</h3>
+        </div>
+        <div class="grid2">
+          <div class="table-wrap"><table id="t-stage2"></table></div>
+          <figure class="figure chart">
+            <div id="c-enrol"></div>
+            <figcaption>Typing rhythm improves as the user enrols more sentences at sign-up: comparing a new sentence with an average of several stored ones. Most of the gain comes by about five.</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-head">
+          <span class="eyebrow">Stage 3 · under bad conditions</span>
+          <h3>Face survives dim rooms, voice survives steady noise, both have a breaking point</h3>
+          <p class="muted">Only the login sample was degraded: users enrol once in good conditions. Darkness is simulated with a camera noise model; noise uses real recordings from 17 places.</p>
+        </div>
+        <div class="grid2">
+          <figure class="figure chart">
+            <div id="c-light"></div>
+            <div class="key"><span><i style="background:var(--ours)"></i>face error</span><span><i style="background:var(--bad)"></i>no face found</span><span><i style="background:var(--paper-soft);height:10px"></i>paper's allowed range, 100 to 1000 lux</span></div>
+            <figcaption>Face error stays flat down to about 30 lux, then falls off a cliff below 10. The paper's rule would switch face off in any room under 100 lux.</figcaption>
+          </figure>
+          <figure class="figure chart">
+            <div id="c-blur"></div>
+            <figcaption>Motion blur raises face error gradually: a shaky hand barely matters, walking-level blur (15 px) raises it about 7×.</figcaption>
+          </figure>
+        </div>
+        <figure class="figure">
+          <div class="table-wrap"><table class="heat" id="t-voice"></table></div>
+          <figcaption>Voice error by place and noise level (speech assumed at 65 dB). The kind of sound matters more than its loudness: a car at 70 dB changes nothing, a restaurant at 70 dB raises the error tenfold. The worst places are full of other people talking.</figcaption>
+        </figure>
+      </div>
+
+      <div class="stage">
+        <div class="stage-head">
+          <span class="eyebrow">Stage 4 · sensing the situation</span>
+          <h3>Walking is easy to detect; harmful noise is harder</h3>
+        </div>
+        <div class="grid2">
+          <div class="table-wrap"><table id="t-context"></table></div>
+          <div class="callout" id="context-note"></div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-head">
+          <span class="eyebrow">Stage 5 · from error rates to trust</span>
+          <h3>Learned trust falls with the measured error, not at a fixed cut-off</h3>
+          <p class="muted">Trust = the paper's device and network preference × (1 − 2 × measured error). The factor 1 − 2 × error is Youden's index: 1 for a perfect check, 0 for a coin flip. Phone on Wi-Fi shown.</p>
+        </div>
+        <div class="grid2">
+          <figure class="figure chart">
+            <div id="c-trust-face"></div>
+            <div class="key"><span><i style="background:var(--ours)"></i>ours, still</span><span><i style="background:var(--ours);opacity:.6"></i>ours, walking (dashed)</span><span><i style="background:var(--paper)"></i>paper</span></div>
+          </figure>
+          <figure class="figure chart">
+            <div id="c-trust-voice"></div>
+            <div class="key"><span><i style="background:var(--ours)"></i>ours, steady noise</span><span><i style="background:var(--bad)"></i>ours, babble</span><span><i style="background:var(--paper)"></i>paper (60 dB rule)</span></div>
+          </figure>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-head">
+          <span class="eyebrow">Stage 6 · the whole system</span>
+          <h3 id="s6-title">Same convenience, fewer impostors</h3>
+          <p class="muted" id="s6-sub"></p>
+        </div>
+        <div class="grid2">
+          <figure class="figure chart"><div id="c-genuine"></div><figcaption>Real users who get in on the first try.</figcaption></figure>
+          <figure class="figure chart"><div id="c-impostor"></div><figcaption>Impostors who get in (zero-effort attempts, each check at its balance point).</figcaption></figure>
+        </div>
+        <div class="table-wrap"><table id="t-s6"></table></div>
+        <div class="callout" id="s6-note"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="method" class="gutter" aria-labelledby="method-title">
+    <div class="wrap">
+      <div class="intro">
+        <span class="eyebrow">Method</span>
+        <h2 id="method-title">How it was built</h2>
+      </div>
+      <ol class="steps">
+        <li><h3>Data</h3><p>Public datasets with people kept apart between training and testing: Aalto keystrokes (2,000 test typists), LFW faces (6,000 official pairs), VoxCeleb voices, DEMAND noise from 17 places, and phone motion data from 8 people.</p></li>
+        <li><h3>Verifiers</h3><p>A TypeNet-style LSTM trained on 77,000 typists; pretrained FaceNet for faces; WeSpeaker for voices, which was trained only on speakers outside our test set.</p></li>
+        <li><h3>Bad conditions</h3><p>Login samples re-tested at 1–1000 lux, with motion blur, and with real background noise at six levels.</p></li>
+        <li><h3>Context sensing</h3><p>Walking detected from motion sensors; the kind of background sound described by a pretrained AudioSet model. Light and noise level come straight from the phone's sensors.</p></li>
+        <li><h3>Learned trust</h3><p>The paper's device and network preferences, multiplied by Youden's index of the error measured in the current situation.</p></li>
+        <li><h3>Selection</h3><p>The paper's selection rules, plus one guard: skip a factor whose predicted error is above 5%. Compared on 16,000 simulated logins scored with measured error rates.</p></li>
+      </ol>
+      <div class="stage">
+        <div class="stage-head"><h3>Limits of this study</h3></div>
+        <ul class="limits">
+          <li>Impostors are zero-effort; spoofing and replay attacks are not modelled. Factors are treated as independent.</li>
+          <li>No public data exists for devices and networks, so the paper's preferences are kept; fingerprint keeps the paper's 2% error.</li>
+          <li>Darkness is simulated with a camera noise model, so the lux scale is approximate; the shape of the curve is the robust finding.</li>
+          <li>The voice test has 10 speakers and 17 noise places; the harmful-noise detector is right about two thirds of the time in places it has not heard.</li>
+          <li>The simulated situations are drawn from assumed probabilities, not from real user logs.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="gutter">
+  <div class="wrap">
+    <span>Based on: A. K. Nag, A. Roy, D. Dasgupta, “An Adaptive Approach Towards the Selection of Multi-Factor Authentication,” IEEE Symposium Series on Computational Intelligence (SSCI), 2015.</span>
+    <span id="built"></span>
+  </div>
+</footer>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const M = D.trust;
+const DEV = ["FD", "PD", "HD"], MED = ["WI", "WL", "CL"];
+const DEV_NAME = { FD: "Desktop", PD: "Laptop", HD: "Phone" }, MED_NAME = { WI: "Wired", WL: "Wi-Fi", CL: "Cellular" };
+const FACTORS = ["Face", "Voice", "Keystroke", "Fingerprint"];
+const LABEL = { Face: "Face", Voice: "Voice", Keystroke: "Typing rhythm", Fingerprint: "Fingerprint" };
+const REQUIRED = M.required_trust, UMAX = M.u_max, SIZE_PENALTY = 0.15, REPEAT_PENALTY = 1.0, NEAR_BEST = 0.10, MAX_EER = 0.05;
+const pct = (x, d = 1) => (100 * x).toFixed(d) + "%";
+const el = (id) => document.getElementById(id);
+
+/* ---------- learned trust (port of src/trust.py) ---------- */
+function interp(x, xs, ys) {
+  if (x <= xs[0]) return ys[0];
+  const n = xs.length;
+  if (x >= xs[n - 1]) return ys[n - 1];
+  for (let i = 0; i < n - 1; i++) if (x <= xs[i + 1]) return ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i]);
+  return ys[n - 1];
+}
+const faceLight = M.face.lux.map((l, i) => [Math.log10(l), M.face.light_eer[i]]).sort((a, b) => a[0] - b[0]);
+function faceEER(lux, moving) {
+  const f = M.face, clean = f.clean_eer;
+  const eL = interp(Math.log10(Math.max(lux, 1e-3)), faceLight.map(p => p[0]), faceLight.map(p => p[1]));
+  const eB = interp(moving ? f.walking_blur_px : 0, f.blur_px, f.blur_eer);
+  return Math.min(0.5, clean + Math.max(0, eL - clean) + Math.max(0, eB - clean));
+}
+function voiceEER(db, babble, water) {
+  const v = M.voice, d = (db - 65) / 10, b = babble, w = water || 0;
+  const cols = { level: [1, d], level_babble: [1, d, b, b * d], level_babble_water: [1, d, b, b * d, w, w * d] }[v.variant];
+  const z = cols.reduce((s, c, i) => s + c * v.params[i], 0);
+  return v.clean_eer + (0.5 - v.clean_eer) / (1 + Math.exp(-z));
+}
+const keyEER = (g) => interp(g, M.keystroke.enrolled, M.keystroke.eer);
+function eer(f, c) {
+  if (f === "Face") return faceEER(c.lux, c.moving);
+  if (f === "Voice") return voiceEER(c.noise_db, c.babble, c.water_wind);
+  if (f === "Keystroke") return keyEER(c.enrolled);
+  return M.paper_eer[f] || 0;
+}
+const pref = (f, c) => { const p = M.preferences[f]; return (p[DEV.indexOf(c.device)] + p[3 + MED.indexOf(c.medium)]) / 2; };
+const youden = (e) => Math.max(0, 1 - 2 * e);
+const trust = (f, c) => pref(f, c) * youden(eer(f, c));
+function paperRule(f, c) {
+  const r = M.paper_rules;
+  if (r.needs_light.includes(f) && !(c.lux >= r.lux_range[0] && c.lux <= r.lux_range[1])) return c.lux < r.lux_range[0] ? "too dark (rule: 100–1000 lux)" : "too bright (rule: 100–1000 lux)";
+  if (r.needs_quiet.includes(f) && c.noise_db > r.max_noise_db) return "too loud (rule: 60 dB max)";
+  if (r.needs_still.includes(f) && c.moving) return "user moving (rule: still only)";
+  return null;
+}
+function paperTrust(f, c) {
+  if (paperRule(f, c)) return 0;
+  const t = M.paper_table_ii[f];
+  return (t[DEV.indexOf(c.device)] + t[3 + MED.indexOf(c.medium)]) / 2;
+}
+
+/* ---------- selector (port of src/selector.py) ---------- */
+function combos(items) {
+  const out = [];
+  const rec = (start, cur) => { if (cur.length) out.push(cur.slice()); if (cur.length === 3) return;
+    for (let i = start; i < items.length; i++) { cur.push(items[i]); rec(i + 1, cur); cur.pop(); } };
+  rec(0, []);
+  return out;
+}
+function select(c, previous, kind) {
+  const tr = kind === "paper" ? (f) => paperTrust(f, c) : (f) => trust(f, c);
+  const usable = FACTORS.filter(f => tr(f) > 0 && (kind === "paper" || eer(f, c) <= MAX_EER));
+  const setTrust = (s) => Math.min(UMAX, s.reduce((a, f) => a + tr(f), 0));
+  const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+  let scored = [], fallback = [];
+  for (const s of combos(usable)) {
+    const t = setTrust(s);
+    fallback.push([t, s]);
+    if (t < REQUIRED || (previous.length && same(s, previous))) continue;
+    const union = new Set([...s, ...previous]).size, inter = s.filter(x => previous.includes(x)).length;
+    scored.push([t - SIZE_PENALTY * s.length - REPEAT_PENALTY * (previous.length ? inter / union : 0), s]);
+  }
+  if (!scored.length) {
+    fallback.sort((a, b) => b[0] - a[0]);
+    const s = fallback.length ? fallback[0][1] : [];
+    return { set: s, ok: false, trust: setTrust(s), repeatOnly: fallback.some(x => x[0] >= REQUIRED) };
+  }
+  const best = Math.max(...scored.map(x => x[0]));
+  const near = scored.filter(x => x[0] >= best - NEAR_BEST);
+  const s = near[Math.floor(Math.random() * near.length)][1];
+  return { set: s, ok: true, trust: setTrust(s) };
+}
+
+/* ---------- simulator UI ---------- */
+const ENVS = Object.entries(M.voice.environment_scores).map(([k, v]) => ({ code: k, ...v }))
+  .sort((a, b) => a.description.localeCompare(b.description));
+const PRESETS = [
+  { name: "Office desk", device: "FD", medium: "WI", lux: 300, noise_db: 40, env: "OOFFICE", moving: false },
+  { name: "Dim living room", device: "HD", medium: "WL", lux: 30, noise_db: 40, env: "DLIVING", moving: false },
+  { name: "Bedroom at night", device: "HD", medium: "WL", lux: 3, noise_db: 32, env: "DLIVING", moving: false },
+  { name: "Walking down a street", device: "HD", medium: "CL", lux: 1000, noise_db: 66, env: "STRAFFIC", moving: true },
+  { name: "Passenger in a car", device: "HD", medium: "CL", lux: 200, noise_db: 70, env: "TCAR", moving: false },
+  { name: "Loud restaurant", device: "HD", medium: "WL", lux: 150, noise_db: 72, env: "PRESTO", moving: false },
+];
+const state = { device: "HD", medium: "WL", lux: 300, noise_db: 40, env: "OOFFICE", moving: false, enrolled: 5 };
+let prev = { ours: [], paper: [] }, logins = 0;
+const luxFromSlider = (v) => Math.round(Math.pow(10, v / 1000 * Math.log10(2000)));
+const sliderFromLux = (l) => Math.round(1000 * Math.log10(Math.max(1, l)) / Math.log10(2000));
+
+function seg(id, options, names, key) {
+  const box = el(id);
+  box.innerHTML = "";
+  options.forEach(o => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = names[o]; b.dataset.value = o; b.id = `${id}-${o}`;
+    b.addEventListener("click", () => { state[key] = o; changed(); });
+    box.appendChild(b);
+  });
+}
+function ctx() {
+  const e = M.voice.environment_scores[state.env] || { babble: 0.03, water_wind: 0 };
+  return { ...state, babble: e.babble, water_wind: e.water_wind };
+}
+function sync() {
+  for (const [id, key] of [["device", "device"], ["medium", "medium"]])
+    el(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.value === state[key])));
+  el("lux").value = sliderFromLux(state.lux); el("lux-val").textContent = `${state.lux} lux`;
+  el("noise").value = state.noise_db; el("noise-val").textContent = `${state.noise_db} dB`;
+  el("env").value = state.env; el("moving").checked = state.moving;
+  el("enrolled").value = state.enrolled; el("enrolled-val").textContent = `${state.enrolled} sentence${state.enrolled > 1 ? "s" : ""}`;
+  const e = M.voice.environment_scores[state.env];
+  el("env-hint").textContent = e ? `Other voices in the background: ${e.babble >= 0.4 ? "many" : e.babble >= 0.15 ? "some" : "almost none"} (AudioSet babble score ${e.babble.toFixed(2)})` : "";
+}
+function meter(id, res, color) {
+  const w = Math.min(100, 100 * res.trust / UMAX), r = 100 * REQUIRED / UMAX;
+  el(id).innerHTML = `<div class="track"><div class="fill" style="width:${w}%;background:${color}"></div><div class="req" style="left:${r}%"></div></div>
+    <div class="legend"><span>trust ${res.trust.toFixed(2)}</span><span>needed ${REQUIRED}</span></div>`;
+}
+function card(which, res, c, color) {
+  el(`${which}-pills`).innerHTML = res.set.length ? res.set.map(f => `<span class="pill">${LABEL[f]}<span class="num">${pct(eer(f, c))}</span></span>`).join("")
+    : `<span class="muted">No usable factor</span>`;
+  meter(`${which}-meter`, res, color);
+  const errs = res.set.map(f => eer(f, c));
+  const genuine = errs.reduce((a, e) => a * (1 - e), 1), impostor = res.set.length ? errs.reduce((a, e) => a * e, 1) : 1;
+  el(`${which}-kv`).innerHTML = `<span>Real user gets in</span><span class="num">${pct(genuine, 1)}</span>
+    <span>Impostor gets in</span><span class="num">${impostor < 1e-4 ? "< 0.01%" : pct(impostor, 2)}</span>`;
+  el(`${which}-warn`).textContent = res.ok ? "" : res.repeatOnly
+    ? "Only the previous set reaches the required trust, so it has to repeat it."
+    : "No set reaches the required trust here; it falls back to the strongest set it has.";
+}
+function render(advance) {
+  const c = ctx();
+  const ours = select(c, advance ? prev.ours : [], "ours"), paper = select(c, advance ? prev.paper : [], "paper");
+  prev = { ours: ours.set, paper: paper.set };
+  card("ours", ours, c, "var(--ours)");
+  card("paper", paper, c, "var(--paper)");
+  el("factor-rows").innerHTML = FACTORS.map(f => {
+    const e = eer(f, c), rule = paperRule(f, c);
+    const tags = [];
+    if (e > MAX_EER) tags.push(`<span class="tag guard">ours: skipped, error above 5%</span>`);
+    if (rule) tags.push(`<span class="tag off">paper: ${rule}</span>`);
+    if (!tags.length) tags.push(`<span class="tag ok">usable by both</span>`);
+    return `<tr><td>${LABEL[f]}</td><td class="num">${pct(e)}</td><td class="num ours">${trust(f, c).toFixed(2)}</td>
+      <td class="num paper">${paperTrust(f, c).toFixed(2)}</td><td>${tags.join(" ")}</td></tr>`;
+  }).join("");
+  el("login-count").textContent = logins ? `Login ${logins + 1} in this situation: neither method repeats the previous set.` : "";
+}
+function changed() { logins = 0; sync(); render(false); }
+
+function initSim() {
+  seg("device", DEV, DEV_NAME, "device");
+  seg("medium", MED, MED_NAME, "medium");
+  el("env").innerHTML = ENVS.map(e => `<option value="${e.code}">${e.description[0].toUpperCase() + e.description.slice(1)}</option>`).join("");
+  el("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" class="chip-btn" data-i="${i}">${p.name}</button>`).join("");
+  el("presets").addEventListener("click", (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    const p = PRESETS[+b.dataset.i]; Object.assign(state, { ...p }); delete state.name; changed();
+  });
+  el("lux").addEventListener("input", (e) => { state.lux = luxFromSlider(+e.target.value); changed(); });
+  el("noise").addEventListener("input", (e) => { state.noise_db = +e.target.value; changed(); });
+  el("env").addEventListener("change", (e) => { state.env = e.target.value; changed(); });
+  el("moving").addEventListener("change", (e) => { state.moving = e.target.checked; changed(); });
+  el("enrolled").addEventListener("input", (e) => { state.enrolled = +e.target.value; changed(); });
+  el("next").addEventListener("click", () => { logins++; render(true); });
+  el("reset").addEventListener("click", () => { logins = 0; prev = { ours: [], paper: [] }; render(false); });
+  Object.assign(state, PRESETS[1]); delete state.name;
+  changed();
+}
+
+/* ---------- charts ---------- */
+function lineChart(id, o) {
+  const W = 520, H = 260, m = { l: 48, r: 14, t: 14, b: 40 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const fx = o.xlog ? (x) => Math.log10(x) : (x) => x;
+  const [x0, x1] = o.xdom.map(fx), [y0, y1] = o.ydom;
+  const X = (x) => m.l + (fx(x) - x0) / (x1 - x0) * iw, Y = (y) => m.t + ih - (y - y0) / (y1 - y0) * ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title}">`;
+  if (o.band) s += `<rect class="band" x="${X(o.band[0])}" y="${m.t}" width="${X(o.band[1]) - X(o.band[0])}" height="${ih}"/>`;
+  s += `<g class="grid">` + o.yticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/>`).join("") + `</g>`;
+  s += `<g class="axis"><line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}"/></g>`;
+  s += o.yticks.map(t => `<text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${o.yfmt(t)}</text>`).join("");
+  s += o.xticks.map(t => `<text x="${X(t)}" y="${m.t + ih + 16}" text-anchor="middle">${o.xfmt ? o.xfmt(t) : t}</text>`).join("");
+  s += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle">${o.xlabel}</text>`;
+  s += `<text x="12" y="${m.t + ih / 2}" text-anchor="middle" transform="rotate(-90 12 ${m.t + ih / 2})">${o.ylabel}</text>`;
+  for (const se of o.series) {
+    const pts = se.points.filter(p => p[1] !== null);
+    s += `<path class="${se.cls}" d="${pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(Math.min(p[1], y1)).toFixed(1)}`).join("")}"/>`;
+    if (se.dots) s += pts.map(p => `<circle class="${se.dots}" cx="${X(p[0]).toFixed(1)}" cy="${Y(Math.min(p[1], y1)).toFixed(1)}" r="3.2"/>`).join("");
+    if (se.label) { const p = pts[se.labelAt ?? pts.length - 1]; s += `<text class="lbl" x="${X(p[0]) + (se.dx || 6)}" y="${Y(Math.min(p[1], y1)) + (se.dy || -6)}" text-anchor="${se.anchor || "start"}">${se.label}</text>`; }
+  }
+  el(id).innerHTML = s + `</svg>`;
+}
+function hbar(id, rows, o) {
+  const W = 520, rowH = 34, m = { l: 150, r: 70, t: 8, b: 26 }, H = m.t + m.b + rows.length * rowH;
+  const iw = W - m.l - m.r, X = (v) => m.l + (v - o.min) / (o.max - o.min) * iw;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title}">`;
+  s += `<g class="grid">` + o.ticks.map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H - m.b}"/>`).join("") + `</g>`;
+  s += o.ticks.map(t => `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${o.fmt(t)}</text>`).join("");
+  rows.forEach((r, i) => {
+    const y = m.t + i * rowH + 6, w = Math.max(1, X(r.value) - X(o.min));
+    s += `<text x="${m.l - 10}" y="${y + 15}" text-anchor="end" class="${r.strong ? "lbl" : ""}">${r.label}</text>`;
+    s += `<rect class="${r.cls}" x="${X(o.min)}" y="${y}" width="${w}" height="20" rx="3"/>`;
+    s += `<text x="${X(o.min) + w + 6}" y="${y + 15}" class="lbl">${o.valfmt(r.value)}</text>`;
+  });
+  el(id).innerHTML = s + `</svg>`;
+}
+
+function renderResults() {
+  const S2 = D.stage2;
+  el("t-stage2").innerHTML = `<thead><tr><th>Factor</th><th class="num">Paper assumed</th><th class="num">No learning</th><th class="num">Our verifier</th></tr></thead><tbody>
+    <tr><td>Face <span class="muted">(LFW, ${S2.face.pairs.toLocaleString()} pairs)</span></td><td class="num">6.8%</td><td class="num muted">${pct(S2.face.baseline)}</td><td class="num ours"><strong>${pct(S2.face.model, 2)}</strong></td></tr>
+    <tr><td>Voice <span class="muted">(${S2.voice.speakers} unseen speakers)</span></td><td class="num">6%</td><td class="num muted">${pct(S2.voice.baseline)}</td><td class="num ours"><strong>${pct(S2.voice.model, 2)}</strong></td></tr>
+    <tr><td>Typing rhythm <span class="muted">(${S2.keystroke.participants.toLocaleString()} unseen typists, 10 enrolled sentences)</span></td><td class="num">1.8%</td><td class="num muted">${pct(S2.keystroke.enrol_baseline["10"])}</td><td class="num ours"><strong>${pct(S2.keystroke.enrol["10"], 2)}</strong></td></tr>
+    </tbody>`;
+  const g = Object.keys(S2.keystroke.enrol).map(Number).sort((a, b) => a - b);
+  lineChart("c-enrol", { title: "Typing rhythm error vs enrolled sentences", xdom: [1, 10], ydom: [0, 6], xticks: g, yticks: [0, 2, 4, 6], yfmt: t => t + "%",
+    xlabel: "sentences enrolled at sign-up", ylabel: "error (EER)",
+    series: [{ cls: "l-ours", dots: "d-ours", points: g.map(x => [x, 100 * S2.keystroke.enrol[x]]), label: pct(S2.keystroke.enrol["10"]), dx: -4, dy: -10, anchor: "end" },
+             { cls: "l-paper", points: [[1, 1.8], [10, 1.8]], label: "paper 1.8%", labelAt: 0, dx: 4, dy: 14 }] });
+
+  const light = D.face_degradation.filter(c => c.condition === "light").sort((a, b) => a.level - b.level);
+  lineChart("c-light", { title: "Face error vs light", xlog: true, xdom: [1, 1000], ydom: [0, 60], band: [100, 1000],
+    xticks: [1, 3, 10, 30, 100, 300, 1000], yticks: [0, 20, 40, 60], yfmt: t => t + "%", xlabel: "light (lux, log scale)", ylabel: "% of login photos",
+    series: [{ cls: "l-bad", dots: "d-bad", points: light.map(c => [c.level, 100 * (1 - c.face_found)]) },
+             { cls: "l-ours", dots: "d-ours", points: light.map(c => [c.level, 100 * c.eer]) }] });
+  const blur = [{ level: 0, eer: D.face_degradation.find(c => c.condition === "clean").eer }].concat(D.face_degradation.filter(c => c.condition === "blur"));
+  lineChart("c-blur", { title: "Face error vs motion blur", xdom: [0, 25], ydom: [0, 15], xticks: [0, 5, 10, 15, 20, 25], yticks: [0, 5, 10, 15], yfmt: t => t + "%",
+    xlabel: "motion blur (pixels, 250-pixel photo)", ylabel: "face error (EER)",
+    series: [{ cls: "l-ours", dots: "d-ours", points: blur.map(c => [c.level, 100 * c.eer]), label: "walking ≈ 15 px", labelAt: 3, dx: -8, dy: -10, anchor: "end" }] });
+
+  const rows = D.voice_degradation.filter(r => r.env !== "clean");
+  const levels = [...new Set(rows.map(r => r.db))].sort((a, b) => a - b);
+  const envs = [...new Set(rows.map(r => r.env))];
+  const at = (e, db) => rows.find(r => r.env === e && r.db === db).eer;
+  envs.sort((a, b) => at(b, levels[levels.length - 1]) - at(a, levels[levels.length - 1]));
+  const desc = (e) => (M.voice.environment_scores[e] || { description: e }).description;
+  el("t-voice").innerHTML = `<thead><tr><th>Place</th>${levels.map(l => `<th class="num">${l} dB</th>`).join("")}</tr></thead><tbody>` +
+    envs.map(e => `<tr><td>${desc(e)}</td>${levels.map(l => { const v = at(e, l), k = Math.min(70, Math.max(0, (v - 0.014) / 0.13 * 70));
+      return `<td class="cell" style="background:color-mix(in srgb, var(--bad) ${k.toFixed(0)}%, var(--surface))${k > 40 ? ";color:var(--surface)" : ""}">${pct(v)}</td>`; }).join("")}</tr>`).join("") + `</tbody>`;
+
+  const C = D.context;
+  const nv = { handmade: "Hand-made sound features", audioset_classes: "Pretrained AudioSet model", audioset_groups: "AudioSet babble and water scores only" };
+  el("t-context").innerHTML = `<thead><tr><th>Detector</th><th class="num">Known people or places</th><th class="num">New people or places</th></tr></thead><tbody>
+    <tr><td>Walking vs still <span class="muted">(${C.motion.users} people)</span></td><td class="num">n/a</td><td class="num ours"><strong>${pct(C.motion.forest)}</strong></td></tr>
+    <tr><td>Walking, one-line rule <span class="muted">(how much the phone shakes)</span></td><td class="num">n/a</td><td class="num">${pct(C.motion.rule)}</td></tr>` +
+    Object.entries(nv).filter(([k]) => C.noise[k]).map(([k, n]) => `<tr><td>Harmful noise: ${n}</td><td class="num">${pct(C.noise[k].same)}</td><td class="num ${k === "audioset_classes" ? "ours" : ""}">${pct(C.noise[k].unseen)}</td></tr>`).join("") + `</tbody>`;
+  el("context-note").innerHTML = `<strong>Why the noise detector struggles.</strong> On new recordings of known places it is almost perfect, but on a place it has never heard, hand-made features are at chance (50% is a coin flip). A pretrained audio model recognises speech babble in new restaurants and cafeterias, raising this to ${pct(C.noise.audioset_classes.unseen, 0)}. Only 5 of the 17 places hurt voice, and they sound very different (crowds versus a river), so the system uses the babble score together with the noise level instead of a yes/no label.`;
+
+  const face = (lux, moving) => ({ device: "HD", medium: "WL", lux, moving, noise_db: 40, babble: 0.03, water_wind: 0, enrolled: 5 });
+  const lx = Array.from({ length: 80 }, (_, i) => Math.pow(10, i / 79 * Math.log10(2000)));
+  lineChart("c-trust-face", { title: "Face trust vs light", xlog: true, xdom: [1, 2000], ydom: [0, 1.8], xticks: [1, 10, 100, 1000], yticks: [0, 0.5, 1, 1.5], yfmt: t => t.toFixed(1),
+    xlabel: "light (lux, log scale)", ylabel: "trust", series: [
+      { cls: "l-paper", points: lx.map(x => [x, paperTrust("Face", face(x, false))]) },
+      { cls: "l-ours2", points: lx.map(x => [x, trust("Face", face(x, true))]) },
+      { cls: "l-ours", points: lx.map(x => [x, trust("Face", face(x, false))]) }] });
+  const voice = (db, babble) => ({ device: "HD", medium: "WL", lux: 300, moving: false, noise_db: db, babble, water_wind: 0, enrolled: 5 });
+  const dbs = Array.from({ length: 91 }, (_, i) => 30 + i * 0.5);
+  lineChart("c-trust-voice", { title: "Voice trust vs noise", xdom: [30, 75], ydom: [0, 1.8], xticks: [30, 40, 50, 60, 70], yticks: [0, 0.5, 1, 1.5], yfmt: t => t.toFixed(1),
+    xlabel: "background noise (dB)", ylabel: "trust", series: [
+      { cls: "l-paper", points: dbs.map(x => [x, paperTrust("Voice", voice(x, 0.03))]) },
+      { cls: "l-bad", points: dbs.map(x => [x, trust("Voice", voice(x, 0.57))]) },
+      { cls: "l-ours", points: dbs.map(x => [x, trust("Voice", voice(x, 0.03))]) }] });
+
+  const SEL = D.selector, sm = SEL.summary;
+  const order = ["learned_guarded", "paper_adaptive", "optimal", "random"];
+  const names = { learned_guarded: "Ours", paper_adaptive: "Paper's method", optimal: "Static best set", random: "Random" };
+  const cls = { learned_guarded: "d-ours", paper_adaptive: "d-paper", optimal: "d-other", random: "d-other" };
+  el("s6-sub").textContent = `${SEL.triggers.toLocaleString()} simulated logins in random situations (device, network, 1–2000 lux, walking, 17 noise places at 6 levels, 1–10 typing samples), each scored with the error rates measured for that exact situation.`;
+  hbar("c-genuine", order.map(k => ({ label: names[k], value: 100 * sm[k].genuine_pass, cls: cls[k], strong: k === "learned_guarded" })),
+    { title: "Real users who get in", min: 90, max: 100, ticks: [90, 92, 94, 96, 98, 100], fmt: t => t + "%", valfmt: v => v.toFixed(1) + "%" });
+  hbar("c-impostor", order.map(k => ({ label: names[k], value: 100 * sm[k].impostor_accept, cls: cls[k], strong: k === "learned_guarded" })),
+    { title: "Impostors who get in", min: 0, max: 0.08, ticks: [0, 0.02, 0.04, 0.06, 0.08], fmt: t => t.toFixed(2) + "%", valfmt: v => v.toFixed(3) + "%" });
+  el("t-s6").innerHTML = `<thead><tr><th>Strategy</th><th class="num">Real user gets in</th><th class="num">Impostor gets in</th><th class="num">Checks per login</th><th class="num">Same set twice in a row</th><th class="num">No set reaches trust 2.5</th><th class="num">Only a repeat does</th></tr></thead><tbody>` +
+    order.map(k => { const r = sm[k]; return `<tr><td class="${k === "learned_guarded" ? "ours" : k === "paper_adaptive" ? "paper" : ""}">${names[k]}</td><td class="num">${pct(r.genuine_pass, 2)}</td><td class="num">${pct(r.impostor_accept, 4)}</td>
+      <td class="num">${r.mean_factors.toFixed(2)}</td><td class="num">${pct(r.repeat_rate)}</td><td class="num">${r.no_set_rate == null ? "n/a" : pct(r.no_set_rate)}</td><td class="num">${r.repeat_only_rate == null ? "n/a" : pct(r.repeat_only_rate)}</td></tr>`; }).join("") + `</tbody>`;
+  const ratio = sm.paper_adaptive.impostor_accept / sm.learned_guarded.impostor_accept;
+  const walk = sm.paper_adaptive.by_situation.walking.impostor / sm.learned_guarded.by_situation.walking.impostor;
+  el("s6-title").textContent = `Same convenience, ${ratio.toFixed(1)}× fewer impostors`;
+  el("s6-note").innerHTML = `<strong>Where the difference comes from.</strong> The paper's on/off rules exclude so many factors that in ${pct(sm.paper_adaptive.no_set_rate)} of logins no set of checks reaches the required trust, and it falls back to a weaker one (ours: ${pct(sm.learned_guarded.no_set_rate)}). In another ${pct(sm.paper_adaptive.repeat_only_rate)} only the previous set would, so it must repeat itself (ours: ${pct(sm.learned_guarded.repeat_only_rate)}). When the user walks, it switches face and voice off completely and lets impostors in ${walk.toFixed(0)}× more often than ours, which keeps both with a lower, measured trust.`;
+
+  el("stats").innerHTML = `
+    <div class="stat"><span class="big num">${pct(sm.learned_guarded.genuine_pass)}</span><p>of real logins succeed, the same as the paper's method (${pct(sm.paper_adaptive.genuine_pass)})</p></div>
+    <div class="stat"><span class="big ours num">${ratio.toFixed(1)}×</span><p>fewer impostors get in than with the paper's method</p></div>
+    <div class="stat"><span class="big num">${pct(sm.paper_adaptive.no_set_rate)} → ${pct(sm.learned_guarded.no_set_rate)}</span><p>of logins where no set of checks reaches the required trust (paper's method → ours)</p></div>`;
+  el("built").textContent = `Numbers generated from the project's result files on ${D.built}.`;
+}
+
+initSim();
+renderResults();
+</script>
