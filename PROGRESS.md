@@ -104,6 +104,7 @@ adaptive_mfa_project/
 │   ├── fit_trust.py            # Stage 5: fit trust from the Stage 2-4 measurements
 │   ├── evaluate_selector.py    # Stage 6: strategies compared on measured error rates
 │   ├── build_website.py        # bakes the latest results into the website
+│   ├── deploy_website.sh       # rebuilds the website and copies it to the server
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
 ├── website/
 │   ├── template.html           # page source (edit this)
@@ -700,6 +701,15 @@ Genuine user gets in / impostor gets in, by situation:
 ### Website ✅ (first version, 2026-12-01)
 
 A single self-contained page (`website/`), built from the result files by `python scripts/build_website.py`. Rerun that script whenever results change. It needs no server: open `website/index.html` in a browser, or serve the `website/` folder with GitHub Pages. A copy is published privately on claude.ai (shareable from the page's Share menu).
+
+**Hosted on the project server (2026-12-01): http://35.253.40.7/**
+- nginx on `kronk` (Google Cloud VM) serves `/var/www/adaptive-mfa`; config in `/etc/nginx/sites-available/adaptive-mfa`. nginx starts automatically after a reboot.
+- The Google Cloud firewall already allowed web traffic on port 80; no firewall change was made (the VM's account cannot change firewall rules anyway).
+- **Update after new results:** `bash scripts/deploy_website.sh` on the laptop (rebuilds the page and copies it to the server).
+- **Limits:**
+  - Plain HTTP on a bare IP (no domain, so no HTTPS certificate): browsers show "Not secure". The page sends no data, so this is cosmetic.
+  - The site is only up while the VM runs.
+  - If the VM's external IP is ephemeral (not reserved), it can change when the VM is stopped and started; we could not check this (no permission to list addresses).
 
 **Sections:**
 - **Live simulator:**
