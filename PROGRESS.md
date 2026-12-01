@@ -11,7 +11,7 @@ Tracks the progress of turning the adaptive MFA approach from the paper below in
 | Step | Description | Status |
 |---|---|---|
 | 1 | Simulation demo of the paper's adaptive selection approach | ✅ Done |
-| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 complete: motion 98%, babble detectable with a pretrained audio model; Stage 5 (learned trust function) next |
+| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 complete: motion 98%, babble detectable with a pretrained audio model; Stage 5 complete: learned trust with Youden scaling; the paper's hard rules switch off factors that still work. Stage 6 (adaptive selector) next |
 
 ---
 
@@ -82,6 +82,7 @@ adaptive_mfa_project/
 │   ├── degrade.py              # Stage 3: low light, motion blur, background noise
 │   ├── context.py              # Stage 4: motion and noise-type features
 │   ├── audio_tags.py           # Stage 4 run 2: pretrained AudioSet tagger (AST)
+│   ├── trust.py                # Stage 5: learned trust function (numpy only)
 │   ├── pairs.py                # same-person / different-person pair building
 │   ├── keystroke_data.py       # Aalto sentences -> padded key-timing sequences
 │   └── verifiers/
@@ -99,10 +100,11 @@ adaptive_mfa_project/
 │   ├── degrade_face.py         # Stage 3 face EER vs light and blur
 │   ├── degrade_voice.py        # Stage 3 voice EER vs background noise
 │   ├── train_context.py        # Stage 4 motion + noise-type classifiers
+│   ├── fit_trust.py            # Stage 5: fit trust from the Stage 2-4 measurements
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
 ├── results/
 │   └── dataset_inspection.md   # generated inspection report
-└── tests/                      # 54 tests, all passing
+└── tests/                      # 59 tests, all passing
     ├── test_metrics.py
     ├── test_pairs.py
     ├── test_prepare_data.py    # runs prepare_data.py on tiny fake datasets
@@ -110,7 +112,8 @@ adaptive_mfa_project/
     ├── test_face.py            # face pipeline on synthetic images (no weights needed)
     ├── test_voice.py           # voice pipeline on synthetic speakers (no models needed)
     ├── test_degrade.py         # Stage 3 degradations and scripts
-    └── test_context.py         # Stage 4 classifiers on synthetic sensor data
+    ├── test_context.py         # Stage 4 classifiers on synthetic sensor data
+    └── test_trust.py           # Stage 5 trust function
 ```
 
 **Set up and run:**
@@ -572,6 +575,62 @@ Per environment (share of clips called "hurts voice" when that environment was n
 - **Why it cannot get much better with this data:** whether a place "hurts voice" was decided by one cut-off (2.5% EER) over only 17 places, 5 of them harmful. Several harmless places sit just below it (train station 2.11%, metro 2.05%), so the yes/no label itself is shaky.
 - **What we keep for the adaptive system:** a yes/no "harmful place" classifier is too coarse. Instead, **Stage 5 will use AST's continuous babble score directly, together with the measured noise level**, to predict voice EER (102 measured points from Stage 3: 17 environments × 6 levels). That uses the data better than a 17-example classification, and it degrades gracefully: in a quiet place a high babble score barely matters.
 
+### Stage 5: Learned trust function ✅
+
+**Idea:** the paper scores a factor as *preference(device, network) × (1 − EER)*, with one fixed EER per factor from the literature. We keep the paper's device/network preferences (no data exists for those) but replace the fixed EER with **the EER we measured for the current situation**:
+
+| Factor | EER depends on | Source |
+|---|---|---|
+| Face | light (lux) and motion (walking = 15 px blur) | Stage 3 curves, interpolated |
+| Voice | noise level (dB) and AudioSet babble score | Stage 3 + 4, small fitted model |
+| Keystroke | number of enrolled sentences | Stage 2 enrolment curve |
+
+- `src/trust.py` holds the trust function (numpy only); `scripts/fit_trust.py` builds it from the Stage 2–4 result files in seconds.
+- Everything goes into `results/trust_model.json`, which Stage 6 and the website will read. The script also writes `results/trust_table.md` and `results/trust_curves.png`.
+- Fitted on 2026-12-01 on the laptop from the server's result files (JSON numbers only, no datasets).
+
+**Finding 1: the paper's (1 − EER) scaling is too forgiving, so we use Youden's index (1 − 2·EER) instead.** With the paper's formula, a verifier that is no better than a coin flip (EER 50%) still keeps half its trust. Youden's index (sensitivity + specificity − 1 at the EER point) is 1 for a perfect verifier and 0 for a coin flip. For good conditions the two are almost identical; they differ exactly where it matters:
+
+| Face, phone on Wi-Fi | EER | Paper scaling (1 − EER) | **Youden (1 − 2·EER)** |
+|---|---|---|---|
+| Office (300 lux) | 0.7% | 1.56 | 1.55 |
+| Dim room (10 lux) | 1.9% | 1.54 | 1.51 |
+| Night (3 lux) | 13.9% | 1.35 | 1.13 |
+| Almost dark (1 lux) | 47.7% | 0.82 | **0.07** |
+
+**Finding 2: the paper's hard rules switch off factors that work, and the learned trust keeps them.** Trust per situation (phone on Wi-Fi; 0.00 = excluded by the paper's rules):
+
+| Situation | Face: paper → learned | Voice: paper → learned | Keystroke: paper → learned |
+|---|---|---|---|
+| Office desk (300 lux, 40 dB) | 1.46 → 1.55 | 1.41 → 1.46 | 1.32 → 1.27 |
+| Dim living room (30 lux) | **0.00 → 1.54** | 1.41 → 1.46 | 1.32 → 1.27 |
+| Bedroom at night (5 lux) | 0.00 → 1.29 (EER 8.8%) | 1.41 → 1.46 | 1.32 → 1.27 |
+| Walking along a street (65 dB) | 0.00 → 1.42 (EER 4.7%) | **0.00 → 1.45** | 1.32 → 1.27 |
+| Passenger in a car (70 dB, steady) | 1.46 → 1.55 | **0.00 → 1.43** | 1.32 → 1.27 |
+| Busy cafeteria (62 dB, babble) | 1.46 → 1.55 | **0.00 → 1.44** | 1.32 → 1.27 |
+| Loud restaurant (70 dB, babble) | 1.46 → 1.54 | 0.00 → 1.34 (EER 5.2%) | 1.32 → 1.27 |
+
+- The paper's rules zero out face in a dim room (30 lux) and voice in a car or at 62 dB, although Stage 3 showed both still work well (EER ≤ 2.2%).
+- **Where conditions really are bad,** the learned trust drops in proportion to the measured error rather than to zero: night-time face, walking face, and restaurant voice.
+- **Keystroke** is slightly lower than the paper (our measured 2.8% with 5 enrolled sentences vs the paper's 1.8%). It rises with more enrolment (5.1% EER with 1 sentence, 2.5% with 10).
+
+**Finding 3: the babble score helps a little in predicting voice EER.** Leave-one-environment-out: predict a whole unseen environment's voice EER curve (6 noise levels) from its level and AudioSet scores. Mean absolute error in percentage points:
+
+| Voice EER model | All levels | Noise ≥ 65 dB | Worst environment |
+|---|---|---|---|
+| Noise level only (like the paper's dB rule) | 0.61 | 1.66 | restaurant |
+| **Noise level + babble score (main, chosen in advance)** | **0.55** | **1.50** | restaurant |
+| Noise level + babble + water/wind | 0.58 | 1.58 | restaurant |
+
+- **Babble improves prediction by about 10%**, and mainly at loud levels where it matters. The water/wind score does not help (only 2 such environments).
+- **The restaurant remains hard to predict:** the model says 5.2% at 70 dB, while Stage 3 measured 14.5%. The bus and public square also contain speech but stayed harmless, which pulls the babble effect down. More noise environments would be needed to separate these cases.
+
+**Assumptions to state in the report:**
+- The device/network preferences are the paper's (no data).
+- Walking = 15 px of motion blur.
+- The lux axis comes from the camera model in Stage 3.
+- Speech is assumed to reach the phone at 65 dB.
+
 ### Planned stages
 
 - [x] **Stage 1: Dataset preparation.**
@@ -592,7 +651,7 @@ Per environment (share of clips called "hurts voice" when that environment was n
   - [x] Voice verifier on mini VoxCeleb: **EER 1.38%** (WeSpeaker, never heard these speakers); ECAPA 1.31%; baseline 35.95%
 - [x] **Stage 3: Degradation curves.** ✅ Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
 - [x] **Stage 4: Context sensing.** ✅ Motion 98% on unseen users (a simple rule: 97.6%); noise type 66.5% on unseen environments with a pretrained AudioSet model (run 1: chance). Babble score + noise level go into Stage 5. Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
-- [ ] **Stage 5: Learned trust function.** Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
+- [x] **Stage 5: Learned trust function.** ✅ Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
 - [ ] **Stage 6: Adaptive selector.** Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
 - [ ] **Stage 7: Evaluation.** Compare adaptive, static and random selection using measured trust and failure rates, and compare against the paper's results.
 
