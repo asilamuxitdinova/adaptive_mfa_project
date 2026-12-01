@@ -11,7 +11,7 @@ Tracks the progress of turning the adaptive MFA approach from the paper below in
 | Step | Description | Status |
 |---|---|---|
 | 1 | Simulation demo of the paper's adaptive selection approach | ✅ Done |
-| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 (context sensing) next |
+| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 complete: motion 98%, babble detectable with a pretrained audio model; Stage 5 (learned trust function) next |
 
 ---
 
@@ -483,7 +483,7 @@ python scripts/degrade_voice.py     # 17 environments x 6 levels, ~45 min (WeSpe
 
 These curves become the trust values in Stage 5.
 
-### Stage 4: Context sensing (run 1: motion ✅, noise type does not generalize yet)
+### Stage 4: Context sensing ✅ (motion 98%; noise type: babble detectable, 66.5% on unseen environments)
 
 **Goal:** let the phone tell which situation the user is in, so Stage 6 can switch factors on and off. **Light (lux) and noise level (dB) need no model**: phones measure them directly with the light sensor and the microphone. Two things do need one, and Stage 3 showed why:
 
@@ -537,7 +537,40 @@ python scripts/train_context.py      # CPU, about a minute; needs results/degrad
   - Only 5 harmful environments, and they sound very different: babble (restaurant, cafeteria, meeting room) and broadband water and wind noise (river, park). There is no single sound pattern for the model to learn from so few examples.
   - The hand-made "speech rhythm" feature did not help either: crowd babble from many people blurs into a steady murmur without clear syllable pulses.
 - **This is a useful honest result:** the time-split score alone would have looked perfect. Only the unseen-environment test reveals the problem, and that is the realistic case, since users go to places that are not in DEMAND.
-- **Next step (run 2):** use a **pretrained audio-event model** (trained on AudioSet, 2 million clips with labels such as "speech", "babble", "crowd", "water", "wind") to describe each clip, and train only a small classifier on top. Such a model already knows what speech babble and running water sound like, so it should generalize to unseen environments. It will be judged by the same leave-one-environment-out test.
+- **Run 2 (below):** use a **pretrained audio-event model** (trained on AudioSet, 2 million clips with labels such as "speech", "babble", "crowd", "water", "wind") to describe each clip, and train only a small classifier on top. Such a model already knows what speech babble and running water sound like, so it should generalize to unseen environments. It will be judged by the same leave-one-environment-out test.
+
+**Run 2 (2026-12-01, server, 2 min 17 s; run 1's files kept as `results/context_*_run1_handmade.*`):** AST (Audio Spectrogram Transformer, Gong et al. 2021), fine-tuned on AudioSet, pinned revision. The main variant was **chosen before seeing results** (AudioSet class probabilities + logistic regression), so the headline is not cherry-picked. Balanced accuracy: 50% = chance.
+
+| Features | Same places (time split) | **Unseen environment** | Harmful recall (unseen) | Harmless recall (unseen) |
+|---|---|---|---|---|
+| Hand-made + random forest (run 1) | 99.09% | 49.00% | 10.67% | 87.33% |
+| **AudioSet class probabilities + logistic regression (main)** | 98.60% | **66.50%** | 53.33% | 79.67% |
+| AudioSet embedding + logistic regression | 98.98% | 66.67% | 52.00% | 81.33% |
+| AudioSet sound groups only (2 numbers: babble, water/wind) | 77.84% | 69.74% | 65.60% | 73.89% |
+
+Per environment (share of clips called "hurts voice" when that environment was never seen; main variant), with what AST hears:
+
+| Environment | Voice EER at SNR 0 dB | Hurts voice? | Predicted (unseen) | AST "babble" score | Top AudioSet sounds |
+|---|---|---|---|---|---|
+| restaurant | 5.31% | yes | **92%** | 0.54 | Speech, Music, Chink/clink |
+| cafeteria | 3.08% | yes | **99%** | 0.57 | Speech, Music, Chink/clink |
+| river | 3.06% | yes | 0% | 0.01 | Rustling leaves, Silence, White noise |
+| meeting room | 2.90% | yes | **76%** | 0.61 | Speech, Male speech |
+| park | 2.78% | yes | 0% | 0.27 | Speech, Animal, Environmental noise |
+| train station | 2.11% | no | 25% | 0.13 | Speech, Vehicle, Sliding door |
+| metro | 2.05% | no | 5% | 0.37 | Speech, Vehicle, Siren |
+| public square | 1.68% | no | 76% | 0.59 | Speech, Clip-clop, Animal |
+| kitchen | 1.63% | no | 33% | 0.03 | Dishes/pots, Cutlery |
+| sports field | 1.47% | no | 95% | 0.03 | Animal, Environmental noise, Bird |
+| bus | 1.43% | no | 1% | 0.56 | Speech, Vehicle, Music |
+| car, office, hallway, laundry, living room, traffic | 1.38–1.77% | no | 0–5% | ≤ 0.09 | Vehicle / Tick / Silence / Music |
+
+- **The pretrained model helps clearly:** on unseen environments, balanced accuracy rises from chance (49%) to **66.5%**. All three **babble environments** (restaurant, cafeteria, meeting room) are now caught 76–99% of the time even though none was seen in training, because AST recognises "Speech" in them.
+- **But "speech in the background" is not the whole story:**
+  - *Missed:* the river is heard as "rustling leaves" and "white noise", not water, and the park is missed too. Water/wind noise hurts voice for a different reason (broadband hiss), and with only 2 such examples nothing can be learned about it.
+  - *False alarms:* the public square and the bus also contain speech (AST babble score 0.56–0.59) but did **not** hurt voice in Stage 3. There, the voices are probably fewer, farther away, or covered by engine noise.
+- **Why it cannot get much better with this data:** whether a place "hurts voice" was decided by one cut-off (2.5% EER) over only 17 places, 5 of them harmful. Several harmless places sit just below it (train station 2.11%, metro 2.05%), so the yes/no label itself is shaky.
+- **What we keep for the adaptive system:** a yes/no "harmful place" classifier is too coarse. Instead, **Stage 5 will use AST's continuous babble score directly, together with the measured noise level**, to predict voice EER (102 measured points from Stage 3: 17 environments × 6 levels). That uses the data better than a 17-example classification, and it degrades gracefully: in a quiet place a high babble score barely matters.
 
 ### Planned stages
 
@@ -558,7 +591,7 @@ python scripts/train_context.py      # CPU, about a minute; needs results/degrad
   - [x] Face verifier on LFW (pretrained FaceNet, evaluation only): **EER 0.67%, LFW accuracy 99.33%** (run 2, central face selection; run 1 with the largest face: 5.60%)
   - [x] Voice verifier on mini VoxCeleb: **EER 1.38%** (WeSpeaker, never heard these speakers); ECAPA 1.31%; baseline 35.95%
 - [x] **Stage 3: Degradation curves.** ✅ Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
-- [ ] **Stage 4: Context sensing.** *(motion ✅ 98% on unseen users; noise type at chance on unseen environments, run 2 with a pretrained audio model next)* Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
+- [x] **Stage 4: Context sensing.** ✅ Motion 98% on unseen users (a simple rule: 97.6%); noise type 66.5% on unseen environments with a pretrained AudioSet model (run 1: chance). Babble score + noise level go into Stage 5. Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [ ] **Stage 5: Learned trust function.** Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
 - [ ] **Stage 6: Adaptive selector.** Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
 - [ ] **Stage 7: Evaluation.** Compare adaptive, static and random selection using measured trust and failure rates, and compare against the paper's results.
