@@ -482,7 +482,7 @@ python scripts/degrade_voice.py     # 17 environments x 6 levels, ~45 min (WeSpe
 
 These curves become the trust values in Stage 5.
 
-### Stage 4: Context sensing (ready, not yet run)
+### Stage 4: Context sensing (run 1: motion ✅, noise type does not generalize yet)
 
 **Goal:** let the phone tell which situation the user is in, so Stage 6 can switch factors on and off. **Light (lux) and noise level (dB) need no model**: phones measure them directly with the light sensor and the microphone. Two things do need one, and Stage 3 showed why:
 
@@ -511,6 +511,33 @@ These curves become the trust values in Stage 5.
 python scripts/train_context.py      # CPU, about a minute; needs results/degradation_voice.json from Stage 3
 ```
 
+**Run 1 (2026-12-01, server CPU, 58 s):**
+
+*Motion: moving vs still* (3,289 windows from 8 users; leave-one-user-out):
+
+| Classifier | Accuracy | Moving recall | Still recall |
+|---|---|---|---|
+| **Random forest (72 features)** | **97.96%** | 98.21% | 97.61% |
+| Rule: acceleration variation > threshold | 97.57% | 96.46% | 99.18% |
+
+- **Motion detection is solved:** 98% on people the model has never seen; every user is between 95.3% and 99.8%.
+- **A one-line rule is almost as good** (97.6%): "moving if the total acceleration varies more than a threshold". A phone could run this with no model at all, so motion is cheap and reliable context.
+- **Five activities:** 94.44%. Sitting is almost never confused; the errors are between walking, upstairs and downstairs, which doesn't matter here (all are "moving").
+
+*Noise type: hurts voice or not* (1,275 DEMAND clips; harmful = park, river, meeting room, cafeteria, restaurant):
+
+| Test | Accuracy | Balanced accuracy | Harmful recall | Harmless recall |
+|---|---|---|---|---|
+| Time split (same environments, later recordings) | 99.47% | 99.09% | 98.18% | 100% |
+| **Leave-one-environment-out (unseen environment)** | 64.78% | **49.00% (chance)** | 10.67% | 87.33% |
+
+- **The model memorized environments instead of learning what hurts voice.** On later recordings of the same 17 places it is almost perfect (99.5%), but on a place it has never heard it is **at chance** (balanced accuracy 49%). For example, an unseen cafeteria is called harmful only 3% of the time, while an unseen kitchen is called harmful 81% of the time.
+- **Why:**
+  - Only 5 harmful environments, and they sound very different: babble (restaurant, cafeteria, meeting room) and broadband water and wind noise (river, park). There is no single sound pattern for the model to learn from so few examples.
+  - The hand-made "speech rhythm" feature did not help either: crowd babble from many people blurs into a steady murmur without clear syllable pulses.
+- **This is a useful honest result:** the time-split score alone would have looked perfect. Only the unseen-environment test reveals the problem, and that is the realistic case, since users go to places that are not in DEMAND.
+- **Next step (run 2):** use a **pretrained audio-event model** (trained on AudioSet, 2 million clips with labels such as "speech", "babble", "crowd", "water", "wind") to describe each clip, and train only a small classifier on top. Such a model already knows what speech babble and running water sound like, so it should generalize to unseen environments. It will be judged by the same leave-one-environment-out test.
+
 ### Planned stages
 
 - [x] **Stage 1: Dataset preparation.**
@@ -530,7 +557,7 @@ python scripts/train_context.py      # CPU, about a minute; needs results/degrad
   - [x] Face verifier on LFW (pretrained FaceNet, evaluation only): **EER 0.67%, LFW accuracy 99.33%** (run 2, central face selection; run 1 with the largest face: 5.60%)
   - [x] Voice verifier on mini VoxCeleb: **EER 1.38%** (WeSpeaker, never heard these speakers); ECAPA 1.31%; baseline 35.95%
 - [x] **Stage 3: Degradation curves.** ✅ Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
-- [ ] **Stage 4: Context sensing.** *(code ready and tested; run on the server)* Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
+- [ ] **Stage 4: Context sensing.** *(motion ✅ 98% on unseen users; noise type at chance on unseen environments, run 2 with a pretrained audio model next)* Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [ ] **Stage 5: Learned trust function.** Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
 - [ ] **Stage 6: Adaptive selector.** Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
 - [ ] **Stage 7: Evaluation.** Compare adaptive, static and random selection using measured trust and failure rates, and compare against the paper's results.
