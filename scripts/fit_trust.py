@@ -37,8 +37,9 @@ import adaptive_mfa_demo as paper  # noqa: E402
 from src.trust import TrustModel, voice_eer_model, voice_features  # noqa: E402
 
 # EER the paper used to scale each factor's Table II values (Table I, from the literature)
-PAPER_EER = {"Face": 0.068, "Voice": 0.06, "Keystroke": 0.018}
-PAPER_ROW = {"Face": "Face (lip)", "Voice": "Voice", "Keystroke": "Keystroke"}   # paper's closest factor
+PAPER_EER = {"Face": 0.068, "Voice": 0.06, "Keystroke": 0.018, "Fingerprint": 0.02}
+PAPER_ROW = {"Face": "Face (lip)", "Voice": "Voice", "Keystroke": "Keystroke",   # paper's closest factor
+             "Fingerprint": "Fingerprint"}                                      # no data: paper's EER kept
 VOICE_VARIANTS = {"level": "Noise level only (like the paper's dB rule)",
                   "level_babble": "Noise level + AudioSet babble score (main)",
                   "level_babble_water": "Noise level + babble + water/wind scores"}

@@ -11,7 +11,7 @@ Tracks the progress of turning the adaptive MFA approach from the paper below in
 | Step | Description | Status |
 |---|---|---|
 | 1 | Simulation demo of the paper's adaptive selection approach | ✅ Done |
-| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 complete: motion 98%, babble detectable with a pretrained audio model; Stage 5 complete: learned trust with Youden scaling; the paper's hard rules switch off factors that still work. Stage 6 (adaptive selector) next |
+| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 complete: motion 98%, babble detectable with a pretrained audio model; Stage 5 complete: learned trust with Youden scaling; the paper's hard rules switch off factors that still work. Stage 6 complete: same convenience as the paper's method, 2.2× fewer impostor acceptances. Remaining: final write-up and website |
 
 ---
 
@@ -83,6 +83,7 @@ adaptive_mfa_project/
 │   ├── context.py              # Stage 4: motion and noise-type features
 │   ├── audio_tags.py           # Stage 4 run 2: pretrained AudioSet tagger (AST)
 │   ├── trust.py                # Stage 5: learned trust function (numpy only)
+│   ├── selector.py             # Stage 6: adaptive factor selector (paper's logic, learned trust)
 │   ├── pairs.py                # same-person / different-person pair building
 │   ├── keystroke_data.py       # Aalto sentences -> padded key-timing sequences
 │   └── verifiers/
@@ -101,10 +102,11 @@ adaptive_mfa_project/
 │   ├── degrade_voice.py        # Stage 3 voice EER vs background noise
 │   ├── train_context.py        # Stage 4 motion + noise-type classifiers
 │   ├── fit_trust.py            # Stage 5: fit trust from the Stage 2-4 measurements
+│   ├── evaluate_selector.py    # Stage 6: strategies compared on measured error rates
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
 ├── results/
 │   └── dataset_inspection.md   # generated inspection report
-└── tests/                      # 59 tests, all passing
+└── tests/                      # 63 tests, all passing
     ├── test_metrics.py
     ├── test_pairs.py
     ├── test_prepare_data.py    # runs prepare_data.py on tiny fake datasets
@@ -113,7 +115,8 @@ adaptive_mfa_project/
     ├── test_voice.py           # voice pipeline on synthetic speakers (no models needed)
     ├── test_degrade.py         # Stage 3 degradations and scripts
     ├── test_context.py         # Stage 4 classifiers on synthetic sensor data
-    └── test_trust.py           # Stage 5 trust function
+    ├── test_trust.py           # Stage 5 trust function
+    └── test_selector.py        # Stage 6 selector and evaluation
 ```
 
 **Set up and run:**
@@ -631,6 +634,64 @@ Per environment (share of clips called "hurts voice" when that environment was n
 - The lux axis comes from the camera model in Stage 3.
 - Speech is assumed to reach the phone at 65 dB.
 
+### Stage 6: Adaptive selector on real numbers ✅
+
+**Setup** (`src/selector.py`, `scripts/evaluate_selector.py`):
+- **Same selector logic as the Step 1 demo and the paper:**
+  - a set must reach trust 2.5
+  - fewer factors are better
+  - never repeat the previous set
+  - pick at random among near-best sets
+- **Factors:** face, voice and keystroke (measured) and fingerprint (paper's 2% EER; no public data).
+- **Strategies compared:**
+  - **ours:** learned trust (Stage 5) + a **usability guard**: use a factor only if its predicted EER ≤ 5%. This is the data-driven version of the paper's hard rules, and the 5% was fixed before evaluation (about the paper's own face-lip EER).
+  - learned trust without the guard
+  - the **paper's method** (Table II trust + hard rules: 100–1000 lux, ≤ 60 dB, user still)
+  - optimal (static)
+  - random
+- **Simulation:** 2,000 sessions × 8 logins = **16,000 logins** in random situations:
+  - device and network
+  - light 1–2000 lux
+  - walking
+  - one of the 17 DEMAND environments at a Stage 3 noise level
+  - 1–10 enrolled keystroke sentences
+- **Scored with the error rates measured for that exact situation:**
+  - genuine user gets in = ∏(1 − EER)
+  - zero-effort impostor gets in = ∏ EER (each verifier at its EER threshold, factors independent)
+- **Our method cannot cheat on voice:** it only sees the noise level + AudioSet babble score and predicts voice EER with the Stage 5 model, while the outcome uses Stage 3's actual measurement for that environment.
+
+**Results** (2026-12-01, CPU, 12 s; seeds 0–3 give the same picture within ±0.05 points):
+
+| Strategy | Genuine user gets in | Impostor gets in | Factors per login | Used a failing factor (EER ≥ 20%) | Same set twice in a row | Could not reach trust 2.5 |
+|---|---|---|---|---|---|---|
+| **Ours: learned trust + 5% guard** | **95.13%** | **0.0134%** | 2.58 | **0.0%** | 3.2% | 4.1% |
+| Learned trust, no guard | 93.78% | 0.0106% | 2.67 | 1.6% | 0.3% | 0.3% |
+| Paper's method (Table II + hard rules) | 95.12% | 0.0295% | 2.38 | 0.0% | 11.2% | **17.2%** |
+| Optimal (static) | 93.35% | 0.0130% | 2.75 | 2.2% | **48.7%** | n/a |
+| Random | 94.47% | 0.0747% | 2.00 | 3.0% | 14.3% | n/a |
+
+Genuine user gets in / impostor gets in, by situation:
+
+| Strategy | Good conditions | Dim (10–100 lux) | Dark (< 10 lux) | Loud (≥ 65 dB) | Walking |
+|---|---|---|---|---|---|
+| **Ours** | 96.0% / 0.010% | 95.1% / 0.012% | 94.8% / 0.031% | 94.7% / 0.023% | 92.7% / 0.010% |
+| Paper's method | 95.5% / 0.013% | 94.8% / 0.038% | 94.8% / 0.039% | 95.1% / 0.044% | 94.8% / **0.065%** |
+| Random | 96.4% / 0.031% | 95.7% / 0.047% | 87.0% / **0.251%** | 93.8% / 0.095% | 92.9% / 0.112% |
+
+- **Same convenience, 2.2× more secure than the paper's method.** Genuine users get in equally often (95.13% vs 95.12%), but impostors get in 2.2× less often (0.013% vs 0.030%).
+- **The paper's method often cannot meet its own trust requirement:** in **17.2%** of logins its hard rules exclude so many factors that no set reaches trust 2.5, and it must fall back to a weaker set (ours: 4.1%). This is where its security gap comes from. When walking, it lets impostors in 6× more often than ours (0.065% vs 0.010%): it switches off face and voice entirely, while we keep them with a lower, measured trust.
+- **The guard matters:** without it, learned trust still picks a badly degraded factor 1.6% of the time (face in the dark), so genuine users get in only 93.8%; in the dark, 88.6%. With the guard, 94.8%. So the learned trust decides *how much* a factor counts, and the guard decides *whether it can be used at all*.
+- **Less predictable:** ours repeats the same set only 3.2% of the time (paper 11.2%, static 48.7%), which makes it harder for an attacker to prepare for the next check.
+- **Cost:** ours uses slightly more factors per login (2.58 vs 2.38), because it actually reaches the required trust instead of falling back.
+- **The demo's 8 scenarios** with measured numbers are in `results/selector_results.md`. For example, in the "dark room" (50 lux), the paper skips face, but ours uses it (EER 0.8%). When walking outside, the paper's set stays below trust 2.5, while ours reaches it with face + voice + fingerprint.
+
+**Limitations to state:**
+- Impostors are zero-effort: no spoofing or replay attacks.
+- Factors are assumed independent.
+- The fingerprint values are the paper's.
+- The situations are drawn from assumed probabilities.
+- Device/network preferences are the paper's.
+
 ### Planned stages
 
 - [x] **Stage 1: Dataset preparation.**
@@ -652,8 +713,8 @@ Per environment (share of clips called "hurts voice" when that environment was n
 - [x] **Stage 3: Degradation curves.** ✅ Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
 - [x] **Stage 4: Context sensing.** ✅ Motion 98% on unseen users (a simple rule: 97.6%); noise type 66.5% on unseen environments with a pretrained AudioSet model (run 1: chance). Babble score + noise level go into Stage 5. Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [x] **Stage 5: Learned trust function.** ✅ Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
-- [ ] **Stage 6: Adaptive selector.** Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
-- [ ] **Stage 7: Evaluation.** Compare adaptive, static and random selection using measured trust and failure rates, and compare against the paper's results.
+- [x] **Stage 6: Adaptive selector.** ✅ Same convenience as the paper's method (95.1%), 2.2× fewer impostor acceptances, reaches the required trust in 95.9% of logins (paper: 82.8%). Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
+- [ ] **Stage 7: Evaluation and presentation.** *(strategy comparison done in Stage 6)* Remaining: final write-up comparing with the paper, and the project website (interactive simulator + results dashboard).
 
 ### Datasets: inspection results (2026-11-17)
 
