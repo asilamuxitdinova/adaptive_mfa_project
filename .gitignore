@@ -1,5 +1,7 @@
 # Papers (copyrighted; cite via DOI instead)
 *.pdf
+# ...except our own project report
+!paper/main.pdf
 
 # Python
 .venv/
