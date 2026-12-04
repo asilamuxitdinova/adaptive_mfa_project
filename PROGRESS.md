@@ -11,7 +11,7 @@ Tracks the progress of turning the adaptive MFA approach from the paper below in
 | Step | Description | Status |
 |---|---|---|
 | 1 | Simulation demo of the paper's adaptive selection approach | ✅ Done |
-| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 complete: motion 98%, babble detectable with a pretrained audio model; Stage 5 complete: learned trust with Youden scaling; the paper's hard rules switch off factors that still work. Stage 6 complete: same convenience as the paper's method, 2.2× fewer impostor acceptances. Website built (live simulator + results). Remaining: final write-up |
+| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 complete: motion 98%, babble detectable with a pretrained audio model; Stage 5 complete: learned trust with Youden scaling; the paper's hard rules switch off factors that still work. Stage 6 complete: same convenience as the paper's method, 2.2× fewer impostor acceptances. Website built (live simulator + results) and project paper written ([paper/main.pdf](paper/main.pdf)). ✅ All planned stages done |
 
 ---
 
@@ -106,6 +106,7 @@ adaptive_mfa_project/
 │   ├── build_website.py        # bakes the latest results into the website
 │   ├── deploy_website.sh       # rebuilds the website and copies it to the server
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
+├── paper/                      # project report: main.tex (IEEE format), references.bib, figures/, main.pdf
 ├── website/
 │   ├── template.html           # page source (edit this)
 │   ├── index.html              # built page: open in a browser or serve with GitHub Pages
@@ -744,7 +745,7 @@ A single self-contained page (`website/`), built from the result files by `pytho
 - [x] **Stage 4: Context sensing.** ✅ Motion 98% on unseen users (a simple rule: 97.6%); noise type 66.5% on unseen environments with a pretrained AudioSet model (run 1: chance). Babble score + noise level go into Stage 5. Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [x] **Stage 5: Learned trust function.** ✅ Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
 - [x] **Stage 6: Adaptive selector.** ✅ Same convenience as the paper's method (95.1%), 2.2× fewer impostor acceptances; no set reaches the required trust in 1.0% of logins (paper: 9.9%). Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
-- [ ] **Stage 7: Evaluation and presentation.** *(strategy comparison done in Stage 6; website ✅)* Remaining: final write-up comparing with the paper.
+- [x] **Stage 7: Evaluation and presentation.** ✅ Strategy comparison (Stage 6), website, and the project paper ([paper/main.pdf](paper/main.pdf), IEEE conference format, 7 pages).
 
 ### Datasets: inspection results (2026-11-17)
 

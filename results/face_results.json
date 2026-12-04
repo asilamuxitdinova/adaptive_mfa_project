@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-30",
+  "pairs": 6000,
+  "images": 7701,
+  "weights": "vggface2",
+  "face_selection": "center_weighted_size",
+  "device": "cuda",
+  "embedding_seconds": 75.8,
+  "face_detection_rate": 1.0,
+  "pairs_with_both_faces_found": 6000,
+  "paper_table_i": {
+    "far": 0.01,
+    "frr": 0.2,
+    "lip_eer": 0.068,
+    "texture_eer": 0.1,
+    "brow_cheek_eer": 0.15
+  },
+  "baseline": {
+    "eer": 0.356,
+    "far": 0.356,
+    "frr": 0.356,
+    "threshold": 0.3058144152164459,
+    "lfw_accuracy": 0.6409999999999999,
+    "lfw_accuracy_std": 0.017355754729259747,
+    "frr_at_paper_far": 0.9216666666666666,
+    "far_at_paper_frr": 0.54,
+    "genuine_pairs": 3000,
+    "impostor_pairs": 3000
+  },
+  "facenet": {
+    "eer": 0.006666666666666689,
+    "far": 0.00666666666666671,
+    "frr": 0.006666666666666667,
+    "threshold": 0.40108275413513184,
+    "lfw_accuracy": 0.9933333333333332,
+    "lfw_accuracy_std": 0.002981423969999739,
+    "frr_at_paper_far": 0.005333333333333333,
+    "far_at_paper_frr": 0.0,
+    "genuine_pairs": 3000,
+    "impostor_pairs": 3000
+  }
+}

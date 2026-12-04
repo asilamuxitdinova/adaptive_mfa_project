@@ -1,0 +1,684 @@
+{
+  "date": "2026-12-01",
+  "motion": {
+    "windows": 3289,
+    "users": 8,
+    "window_seconds": 2.56,
+    "step_seconds": 1.28,
+    "random_forest": {
+      "accuracy": 0.9796290665855883,
+      "balanced_accuracy": 0.97907642519293,
+      "recall_positive": 0.982051282051282,
+      "recall_negative": 0.9761015683345781,
+      "n": 3289
+    },
+    "rule_baseline": {
+      "accuracy": 0.9756764974156279,
+      "balanced_accuracy": 0.978200149365198,
+      "recall_positive": 0.9646153846153847,
+      "recall_negative": 0.9917849141150112,
+      "n": 3289
+    },
+    "activity_accuracy": 0.9443599878382487,
+    "activity_labels": [
+      "walking",
+      "walking_upstairs",
+      "walking_downstairs",
+      "sitting",
+      "standing"
+    ],
+    "activity_confusion": [
+      [
+        614,
+        4,
+        38,
+        0,
+        8
+      ],
+      [
+        12,
+        573,
+        24,
+        0,
+        15
+      ],
+      [
+        7,
+        41,
+        605,
+        0,
+        9
+      ],
+      [
+        0,
+        1,
+        1,
+        673,
+        0
+      ],
+      [
+        14,
+        4,
+        5,
+        0,
+        641
+      ]
+    ],
+    "per_user_accuracy": {
+      "1": 0.9929906542056075,
+      "2": 0.9767441860465116,
+      "3": 0.9757412398921833,
+      "4": 0.9775,
+      "5": 0.9906976744186047,
+      "6": 0.9534883720930233,
+      "7": 0.9975,
+      "8": 0.9725
+    },
+    "top_features": [
+      [
+        "acc_y_min",
+        0.104
+      ],
+      [
+        "gyro_y_std",
+        0.096
+      ],
+      [
+        "acc_mag_min",
+        0.077
+      ],
+      [
+        "gyro_z_std",
+        0.057
+      ],
+      [
+        "gyro_mag_max",
+        0.057
+      ]
+    ]
+  },
+  "noise": {
+    "harm_snr_db": 0.0,
+    "harm_eer_limit": 0.025,
+    "harmful_environments": [
+      "NPARK",
+      "NRIVER",
+      "OMEETING",
+      "PCAFETER",
+      "PRESTO"
+    ],
+    "clips": 1275,
+    "tagger": "ast",
+    "main_variant": "audioset_classes",
+    "variants": {
+      "handmade": {
+        "time_split": {
+          "accuracy": 0.9946524064171123,
+          "balanced_accuracy": 0.990909090909091,
+          "recall_positive": 0.9818181818181818,
+          "recall_negative": 1.0,
+          "n": 374
+        },
+        "leave_one_environment_out": {
+          "accuracy": 0.647843137254902,
+          "balanced_accuracy": 0.49,
+          "recall_positive": 0.10666666666666667,
+          "recall_negative": 0.8733333333333333,
+          "n": 1275
+        },
+        "predicted_harmful_share": {
+          "DKITCHEN": 0.8133333333333334,
+          "DLIVING": 0.30666666666666664,
+          "DWASHING": 0.013333333333333334,
+          "NFIELD": 0.0,
+          "NPARK": 0.0,
+          "NRIVER": 0.0,
+          "OHALLWAY": 0.12,
+          "OMEETING": 0.02666666666666667,
+          "OOFFICE": 0.05333333333333334,
+          "PCAFETER": 0.02666666666666667,
+          "PRESTO": 0.48,
+          "PSTATION": 0.0,
+          "SPSQUARE": 0.013333333333333334,
+          "STRAFFIC": 0.08,
+          "TBUS": 0.0,
+          "TCAR": 0.0,
+          "TMETRO": 0.12
+        }
+      },
+      "audioset_classes": {
+        "time_split": {
+          "accuracy": 0.983957219251337,
+          "balanced_accuracy": 0.9859848484848486,
+          "recall_positive": 0.990909090909091,
+          "recall_negative": 0.9810606060606061,
+          "n": 374
+        },
+        "leave_one_environment_out": {
+          "accuracy": 0.7192156862745098,
+          "balanced_accuracy": 0.665,
+          "recall_positive": 0.5333333333333333,
+          "recall_negative": 0.7966666666666666,
+          "n": 1275
+        },
+        "predicted_harmful_share": {
+          "DKITCHEN": 0.3333333333333333,
+          "DLIVING": 0.05333333333333334,
+          "DWASHING": 0.0,
+          "NFIELD": 0.9466666666666667,
+          "NPARK": 0.0,
+          "NRIVER": 0.0,
+          "OHALLWAY": 0.013333333333333334,
+          "OMEETING": 0.76,
+          "OOFFICE": 0.013333333333333334,
+          "PCAFETER": 0.9866666666666667,
+          "PRESTO": 0.92,
+          "PSTATION": 0.25333333333333335,
+          "SPSQUARE": 0.76,
+          "STRAFFIC": 0.0,
+          "TBUS": 0.013333333333333334,
+          "TCAR": 0.0,
+          "TMETRO": 0.05333333333333334
+        }
+      },
+      "audioset_embedding": {
+        "time_split": {
+          "accuracy": 0.9893048128342246,
+          "balanced_accuracy": 0.9897727272727272,
+          "recall_positive": 0.990909090909091,
+          "recall_negative": 0.9886363636363636,
+          "n": 374
+        },
+        "leave_one_environment_out": {
+          "accuracy": 0.7270588235294118,
+          "balanced_accuracy": 0.6666666666666667,
+          "recall_positive": 0.52,
+          "recall_negative": 0.8133333333333334,
+          "n": 1275
+        },
+        "predicted_harmful_share": {
+          "DKITCHEN": 0.26666666666666666,
+          "DLIVING": 0.14666666666666667,
+          "DWASHING": 0.0,
+          "NFIELD": 0.96,
+          "NPARK": 0.0,
+          "NRIVER": 0.0,
+          "OHALLWAY": 0.0,
+          "OMEETING": 0.64,
+          "OOFFICE": 0.013333333333333334,
+          "PCAFETER": 1.0,
+          "PRESTO": 0.96,
+          "PSTATION": 0.04,
+          "SPSQUARE": 0.64,
+          "STRAFFIC": 0.10666666666666667,
+          "TBUS": 0.04,
+          "TCAR": 0.0,
+          "TMETRO": 0.02666666666666667
+        }
+      },
+      "audioset_groups": {
+        "time_split": {
+          "accuracy": 0.7620320855614974,
+          "balanced_accuracy": 0.7784090909090909,
+          "recall_positive": 0.8181818181818182,
+          "recall_negative": 0.7386363636363636,
+          "n": 374
+        },
+        "leave_one_environment_out": {
+          "accuracy": 0.7145098039215686,
+          "balanced_accuracy": 0.6974444444444445,
+          "recall_positive": 0.656,
+          "recall_negative": 0.7388888888888889,
+          "n": 1275
+        },
+        "predicted_harmful_share": {
+          "DKITCHEN": 0.013333333333333334,
+          "DLIVING": 0.0,
+          "DWASHING": 0.0,
+          "NFIELD": 0.05333333333333334,
+          "NPARK": 0.30666666666666664,
+          "NRIVER": 0.0,
+          "OHALLWAY": 0.0,
+          "OMEETING": 0.9733333333333334,
+          "OOFFICE": 0.0,
+          "PCAFETER": 1.0,
+          "PRESTO": 1.0,
+          "PSTATION": 0.12,
+          "SPSQUARE": 1.0,
+          "STRAFFIC": 0.25333333333333335,
+          "TBUS": 1.0,
+          "TCAR": 0.0,
+          "TMETRO": 0.6933333333333334
+        }
+      }
+    },
+    "per_environment": {
+      "DKITCHEN": {
+        "description": "kitchen",
+        "harmful": false,
+        "voice_eer": 0.01632183908045979,
+        "predicted_handmade": 0.8133333333333334,
+        "predicted_audioset_classes": 0.3333333333333333,
+        "predicted_audioset_embedding": 0.26666666666666666,
+        "predicted_audioset_groups": 0.013333333333333334,
+        "babble": 0.02863609977066517,
+        "water_wind": 0.014391765929758549,
+        "top_classes": [
+          [
+            "Dishes, pots, and pans",
+            0.069
+          ],
+          [
+            "Cutlery, silverware",
+            0.046
+          ],
+          [
+            "White noise",
+            0.034
+          ]
+        ]
+      },
+      "DLIVING": {
+        "description": "living room",
+        "harmful": false,
+        "voice_eer": 0.015862068965517236,
+        "predicted_handmade": 0.30666666666666664,
+        "predicted_audioset_classes": 0.05333333333333334,
+        "predicted_audioset_embedding": 0.14666666666666667,
+        "predicted_audioset_groups": 0.0,
+        "babble": 0.0533282645046711,
+        "water_wind": 0.0054311975836753845,
+        "top_classes": [
+          [
+            "Music",
+            0.417
+          ],
+          [
+            "Speech",
+            0.05
+          ],
+          [
+            "Musical instrument",
+            0.05
+          ]
+        ]
+      },
+      "DWASHING": {
+        "description": "laundry room",
+        "harmful": false,
+        "voice_eer": 0.013793103448275876,
+        "predicted_handmade": 0.013333333333333334,
+        "predicted_audioset_classes": 0.0,
+        "predicted_audioset_embedding": 0.0,
+        "predicted_audioset_groups": 0.0,
+        "babble": 0.02834826149046421,
+        "water_wind": 0.0036845183931291103,
+        "top_classes": [
+          [
+            "Silence",
+            0.078
+          ],
+          [
+            "Tick",
+            0.075
+          ],
+          [
+            "Sliding door",
+            0.075
+          ]
+        ]
+      },
+      "NFIELD": {
+        "description": "sports field",
+        "harmful": false,
+        "voice_eer": 0.014712643678160931,
+        "predicted_handmade": 0.0,
+        "predicted_audioset_classes": 0.9466666666666667,
+        "predicted_audioset_embedding": 0.96,
+        "predicted_audioset_groups": 0.05333333333333334,
+        "babble": 0.032619670033454895,
+        "water_wind": 0.06101224198937416,
+        "top_classes": [
+          [
+            "Animal",
+            0.162
+          ],
+          [
+            "Environmental noise",
+            0.09
+          ],
+          [
+            "Bird",
+            0.07
+          ]
+        ]
+      },
+      "NPARK": {
+        "description": "park",
+        "harmful": true,
+        "voice_eer": 0.027816091954023,
+        "predicted_handmade": 0.0,
+        "predicted_audioset_classes": 0.0,
+        "predicted_audioset_embedding": 0.0,
+        "predicted_audioset_groups": 0.30666666666666664,
+        "babble": 0.2667093276977539,
+        "water_wind": 0.009293765760958195,
+        "top_classes": [
+          [
+            "Speech",
+            0.265
+          ],
+          [
+            "Animal",
+            0.173
+          ],
+          [
+            "Environmental noise",
+            0.145
+          ]
+        ]
+      },
+      "NRIVER": {
+        "description": "river",
+        "harmful": true,
+        "voice_eer": 0.030574712643678163,
+        "predicted_handmade": 0.0,
+        "predicted_audioset_classes": 0.0,
+        "predicted_audioset_embedding": 0.0,
+        "predicted_audioset_groups": 0.0,
+        "babble": 0.0127715440467,
+        "water_wind": 0.26614299416542053,
+        "top_classes": [
+          [
+            "Rustling leaves",
+            0.176
+          ],
+          [
+            "Silence",
+            0.059
+          ],
+          [
+            "White noise",
+            0.042
+          ]
+        ]
+      },
+      "OHALLWAY": {
+        "description": "hallway",
+        "harmful": false,
+        "voice_eer": 0.014022988505747125,
+        "predicted_handmade": 0.12,
+        "predicted_audioset_classes": 0.013333333333333334,
+        "predicted_audioset_embedding": 0.0,
+        "predicted_audioset_groups": 0.0,
+        "babble": 0.03881041705608368,
+        "water_wind": 0.004930573515594006,
+        "top_classes": [
+          [
+            "Silence",
+            0.105
+          ],
+          [
+            "Sliding door",
+            0.061
+          ],
+          [
+            "Door",
+            0.058
+          ]
+        ]
+      },
+      "OMEETING": {
+        "description": "meeting room",
+        "harmful": true,
+        "voice_eer": 0.02896551724137931,
+        "predicted_handmade": 0.02666666666666667,
+        "predicted_audioset_classes": 0.76,
+        "predicted_audioset_embedding": 0.64,
+        "predicted_audioset_groups": 0.9733333333333334,
+        "babble": 0.6084288954734802,
+        "water_wind": 0.0030005478765815496,
+        "top_classes": [
+          [
+            "Speech",
+            0.599
+          ],
+          [
+            "Male speech, man speaking",
+            0.059
+          ],
+          [
+            "Music",
+            0.041
+          ]
+        ]
+      },
+      "OOFFICE": {
+        "description": "office",
+        "harmful": false,
+        "voice_eer": 0.014022988505747125,
+        "predicted_handmade": 0.05333333333333334,
+        "predicted_audioset_classes": 0.013333333333333334,
+        "predicted_audioset_embedding": 0.013333333333333334,
+        "predicted_audioset_groups": 0.0,
+        "babble": 0.025949398055672646,
+        "water_wind": 0.009349614381790161,
+        "top_classes": [
+          [
+            "Tick",
+            0.092
+          ],
+          [
+            "Computer keyboard",
+            0.091
+          ],
+          [
+            "Tick-tock",
+            0.083
+          ]
+        ]
+      },
+      "PCAFETER": {
+        "description": "cafeteria",
+        "harmful": true,
+        "voice_eer": 0.030804597701149416,
+        "predicted_handmade": 0.02666666666666667,
+        "predicted_audioset_classes": 0.9866666666666667,
+        "predicted_audioset_embedding": 1.0,
+        "predicted_audioset_groups": 1.0,
+        "babble": 0.5686041712760925,
+        "water_wind": 0.0033955255057662725,
+        "top_classes": [
+          [
+            "Speech",
+            0.559
+          ],
+          [
+            "Music",
+            0.056
+          ],
+          [
+            "Chink, clink",
+            0.047
+          ]
+        ]
+      },
+      "PRESTO": {
+        "description": "restaurant",
+        "harmful": true,
+        "voice_eer": 0.05310344827586209,
+        "predicted_handmade": 0.48,
+        "predicted_audioset_classes": 0.92,
+        "predicted_audioset_embedding": 0.96,
+        "predicted_audioset_groups": 1.0,
+        "babble": 0.5417871475219727,
+        "water_wind": 0.004323071800172329,
+        "top_classes": [
+          [
+            "Speech",
+            0.534
+          ],
+          [
+            "Music",
+            0.066
+          ],
+          [
+            "Chink, clink",
+            0.063
+          ]
+        ]
+      },
+      "PSTATION": {
+        "description": "train station",
+        "harmful": false,
+        "voice_eer": 0.021149425287356312,
+        "predicted_handmade": 0.0,
+        "predicted_audioset_classes": 0.25333333333333335,
+        "predicted_audioset_embedding": 0.04,
+        "predicted_audioset_groups": 0.12,
+        "babble": 0.1291911005973816,
+        "water_wind": 0.04136187583208084,
+        "top_classes": [
+          [
+            "Speech",
+            0.127
+          ],
+          [
+            "Vehicle",
+            0.071
+          ],
+          [
+            "Sliding door",
+            0.048
+          ]
+        ]
+      },
+      "SPSQUARE": {
+        "description": "public square",
+        "harmful": false,
+        "voice_eer": 0.016781609195402288,
+        "predicted_handmade": 0.013333333333333334,
+        "predicted_audioset_classes": 0.76,
+        "predicted_audioset_embedding": 0.64,
+        "predicted_audioset_groups": 1.0,
+        "babble": 0.5875437259674072,
+        "water_wind": 0.03560296446084976,
+        "top_classes": [
+          [
+            "Speech",
+            0.583
+          ],
+          [
+            "Clip-clop",
+            0.14
+          ],
+          [
+            "Animal",
+            0.122
+          ]
+        ]
+      },
+      "STRAFFIC": {
+        "description": "traffic",
+        "harmful": false,
+        "voice_eer": 0.017701149425287346,
+        "predicted_handmade": 0.08,
+        "predicted_audioset_classes": 0.0,
+        "predicted_audioset_embedding": 0.10666666666666667,
+        "predicted_audioset_groups": 0.25333333333333335,
+        "babble": 0.08894272148609161,
+        "water_wind": 0.07065792381763458,
+        "top_classes": [
+          [
+            "Vehicle",
+            0.268
+          ],
+          [
+            "Car",
+            0.118
+          ],
+          [
+            "Speech",
+            0.088
+          ]
+        ]
+      },
+      "TBUS": {
+        "description": "bus",
+        "harmful": false,
+        "voice_eer": 0.014252873563218376,
+        "predicted_handmade": 0.0,
+        "predicted_audioset_classes": 0.013333333333333334,
+        "predicted_audioset_embedding": 0.04,
+        "predicted_audioset_groups": 1.0,
+        "babble": 0.5619593858718872,
+        "water_wind": 0.011043570935726166,
+        "top_classes": [
+          [
+            "Speech",
+            0.555
+          ],
+          [
+            "Vehicle",
+            0.115
+          ],
+          [
+            "Music",
+            0.075
+          ]
+        ]
+      },
+      "TCAR": {
+        "description": "car",
+        "harmful": false,
+        "voice_eer": 0.013793103448275876,
+        "predicted_handmade": 0.0,
+        "predicted_audioset_classes": 0.0,
+        "predicted_audioset_embedding": 0.0,
+        "predicted_audioset_groups": 0.0,
+        "babble": 0.026382867246866226,
+        "water_wind": 0.009714602492749691,
+        "top_classes": [
+          [
+            "Vehicle",
+            0.354
+          ],
+          [
+            "Rumble",
+            0.27
+          ],
+          [
+            "Car",
+            0.265
+          ]
+        ]
+      },
+      "TMETRO": {
+        "description": "metro",
+        "harmful": false,
+        "voice_eer": 0.02045977011494251,
+        "predicted_handmade": 0.12,
+        "predicted_audioset_classes": 0.05333333333333334,
+        "predicted_audioset_embedding": 0.02666666666666667,
+        "predicted_audioset_groups": 0.6933333333333334,
+        "babble": 0.3658386170864105,
+        "water_wind": 0.012435938231647015,
+        "top_classes": [
+          [
+            "Speech",
+            0.362
+          ],
+          [
+            "Vehicle",
+            0.151
+          ],
+          [
+            "Siren",
+            0.071
+          ]
+        ]
+      }
+    },
+    "top_features": []
+  }
+}

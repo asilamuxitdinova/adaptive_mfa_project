@@ -1,0 +1,373 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newcommand{\eer}{\mathrm{EER}}
+
+\begin{document}
+
+\title{Measuring What Context Does to Authentication:\\
+A Data-Driven Extension of Adaptive Multi-Factor Authentication Selection}
+
+% TODO: replace with the team's names and affiliation before submission.
+\author{\IEEEauthorblockN{[Author names]}
+\IEEEauthorblockA{[Department, University]\\
+{[City, Country]}}}
+
+\maketitle
+
+\begin{abstract}
+Adaptive multi-factor authentication (MFA) chooses which authentication factors to request based on the device, the network and the user's surroundings. In the framework of Nag, Roy and Dasgupta (IEEE SSCI 2015), each factor's trust comes from assumed pairwise preferences scaled by a single error rate taken from the literature, and environmental conditions switch factors on or off through fixed rules. We replace these assumptions with measurements. Using public datasets with people kept apart between training and testing, we measure the equal error rate (EER) of keystroke, face and speaker verification, then re-measure face verification under simulated low light and motion blur, and speaker verification under real background noise from 17 environments. We train context detectors for motion and for harmful background sound, and derive a learned trust function that scales the original preferences by Youden's index of the error rate measured in the current situation. On 16{,}000 simulated logins scored with the measured error rates, a selector using the learned trust and a 5\% usability guard lets genuine users in as often as the original method (95.13\% vs.\ 95.12\%) while accepting 2.2$\times$ fewer zero-effort impostors (0.013\% vs.\ 0.030\%). The original rules are both too strict and too blunt: face verification works almost unchanged down to 30~lux (rule: 100~lux), voice works in a car at 70~dB (rule: 60~dB), and the original selector finds no set of factors that reaches its own trust target in 9.9\% of logins (ours: 1.0\%).
+\end{abstract}
+
+\begin{IEEEkeywords}
+multi-factor authentication, adaptive authentication, biometrics, keystroke dynamics, face verification, speaker verification, context awareness, equal error rate
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+Single-factor authentication is no longer considered adequate for sensitive services, and multi-factor authentication (MFA) has become common. Asking every user for the same fixed set of factors, however, ignores that factors behave differently in different situations: a face check is unreliable in a dark room, a voice check in a busy restaurant, and both while the user is walking. Adaptive MFA addresses this by choosing, at each authentication trigger, a subset of the available factors that suits the current device, network and surroundings.
+
+Nag, Roy and Dasgupta~\cite{nag2015adaptive} proposed an influential framework for this choice. It quantifies the trustworthiness of each factor for every device and communication medium by solving a non-linear programming problem with probabilistic constraints (NLPPPC) over pairwise preferences, scales the resulting values by each factor's error rate, and selects factors with an adaptive strategy that favours high trust, few factors and low repetition, while environmental rules exclude factors that cannot work (for example, face recognition outside 100--1000~lux). In simulation, the adaptive strategy outperformed random and static ``optimal'' selection.
+
+Two parts of that framework are assumptions rather than measurements. First, the error rates used to scale trust are single literature values per factor (for example, a crossover rate of 6\% for voice), independent of the situation. Second, the effect of the environment is binary: a factor is either fully trusted or excluded. Neither assumption has been checked against data.
+
+This work measures them. Our contributions are:
+\begin{enumerate}
+\item A replication of the original selection logic in a reproducible simulation (Section~\ref{sec:replication}).
+\item Measured error rates of keystroke, face and speaker verifiers on public datasets, evaluated on people the models never saw in training, including a control for training-data overlap in speaker verification (Section~\ref{sec:verifiers}).
+\item Degradation curves that show how these error rates change with light, motion and 17 kinds of real background noise (Section~\ref{sec:degradation}).
+\item Context detectors for motion and for voice-harmful background sound, evaluated on unseen users and unseen environments (Section~\ref{sec:context}).
+\item A learned trust function based on Youden's index of the measured error rate, with an argument for why the original $(1-\eer)$ scaling is too forgiving (Section~\ref{sec:trust}).
+\item An evaluation of complete selection strategies on 16{,}000 simulated logins scored with measured error rates (Section~\ref{sec:selection}).
+\end{enumerate}
+All code, results and an interactive simulator of the final system are part of the project repository.
+
+%=====================================================================
+\section{Background and Related Work}
+%=====================================================================
+\subsection{The Adaptive MFA Framework of Nag et al.}
+The framework~\cite{nag2015adaptive} considers authentication modalities (face, iris, fingerprint, hand biometrics, password, CAPTCHA, SMS, voice, keystroke and mouse dynamics), each with several features, used on fixed, portable or handheld devices over wired, wireless or cellular media. Because no data exist on how much each factor should be trusted in each device and medium, the authors elicit pairwise preferences and solve an NLPPPC whose solution, after normalisation, gives a trust matrix (the ``T-matrix'') of values between 0 and 1. These are summed and scaled by the factor's accuracy, $1-\eer$, using error rates collected from the literature (Table~I of~\cite{nag2015adaptive}), to give the calibrated trust values of their Table~II. Combinations of factors receive a combined trust bounded by $U_{\max}=3.97$. Surrounding conditions (light, noise, motion) are handled by rules listing which modalities depend on which condition. The adaptive selector chooses a set with high trust and few factors that differs from the previous selection, a Markov property that makes successive requests hard to predict.
+
+\subsection{Biometric Verifiers}
+\emph{Keystroke dynamics.} TypeNet~\cite{acien2022typenet} trains a recurrent network on the Aalto keystroke dataset~\cite{dhakal2018observations}, which contains about 136 million keystrokes from 168{,}000 participants, and showed that free-text keystroke verification scales to very large populations.
+\emph{Face.} FaceNet~\cite{schroff2015facenet} maps aligned faces to an embedding in which distance measures identity; MTCNN~\cite{zhang2016mtcnn} is a common detector and aligner; LFW~\cite{huang2007lfw} is the standard benchmark.
+\emph{Speaker.} Modern speaker verification uses deep embeddings such as ECAPA-TDNN~\cite{desplanques2020ecapa} and ResNet r-vectors~\cite{zeinali2019but, wang2023wespeaker}, trained and tested on VoxCeleb~\cite{nagrani2017voxceleb, chung2018voxceleb2}.
+
+\subsection{Robustness and Context Sensing}
+Biometric accuracy is known to drop with illumination, motion and noise, but such effects are rarely translated into quantities a factor selector can use. Phones measure light and sound level directly; motion is detected from inertial sensors with standard activity-recognition features~\cite{breiman2001random}; and audio-event models trained on AudioSet~\cite{gemmeke2017audioset}, such as the Audio Spectrogram Transformer (AST)~\cite{gong2021ast}, can describe the kind of background sound.
+
+%=====================================================================
+\section{Replication of the Original Selection Logic}\label{sec:replication}
+%=====================================================================
+We first implemented the original logic as a simulation using the Table~II trust values of~\cite{nag2015adaptive}. At each trigger, it senses the device, medium, light, noise and motion; removes factors excluded by the environmental rules or missing hardware; scores all sets of one to three factors by their summed trust (capped at $U_{\max}$); and chooses a set that reaches a required trust of $\tau=2.5$ while trading trust against set size and overlap with the previous set. Some details could not be reproduced exactly from the paper's equations, so we made them explicit: a factor's trust in a context is the mean of its device and medium values, a set's trust is the sum, voice requires at most 60~dB, and $\tau=2.5$.
+
+Over eight triggers (office desk twice, dark room, noisy caf\'e, walking outside twice, bedroom at night, back at the office), the adaptive strategy reached an average trust of 3.76 with no failed login and no repeated set, against 3.36 with 2 failures and 3 repeats for static selection and 2.18 with 4 failures for random selection. This reproduces the qualitative claims of~\cite{nag2015adaptive}. The remaining sections ask whether those claims survive real error rates.
+
+%=====================================================================
+\section{Data and Experimental Protocol}\label{sec:protocol}
+%=====================================================================
+\begin{table}[t]
+\centering
+\caption{Datasets. All are public; revisions are pinned for reproducibility. People are disjoint between training and test sets.}
+\label{tab:data}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Factor / context & Dataset & Test set used \\
+\midrule
+Keystroke & Aalto~\cite{dhakal2018observations} & 2{,}000 typists, 20{,}000 pairs \\
+Face & LFW~\cite{huang2007lfw} & 6{,}000 official pairs, 10 folds \\
+Voice & mini VoxCeleb1~\cite{nagrani2017voxceleb} & 10 speakers, 8{,}700 pairs \\
+Background noise & DEMAND~\cite{thiemann2013demand} & 17 environments, 1{,}275 clips \\
+Motion & Smartphone IMU~\cite{difronzo_har} & 8 users, 3{,}289 windows \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:data} lists the data. Verification is measured on pairs of samples labelled same-person or different-person, built only from test people. We report the equal error rate (EER), at which the false acceptance rate (FAR) equals the false rejection rate (FRR), and the error at the paper's operating points from its Table~I. DEMAND recordings were split by time so that every environment appears in both training and test clips without shared audio. Training and large evaluations ran on a server with an NVIDIA L4 GPU, whose usage we logged; the largest run (keystroke training) took 26~minutes and about 23~Wh.
+
+%=====================================================================
+\section{Measured Accuracy of Each Factor}\label{sec:verifiers}
+%=====================================================================
+\subsection{Keystroke Dynamics}
+We trained a TypeNet-style~\cite{acien2022typenet} two-layer LSTM~\cite{hochreiter1997lstm} that maps a typed sentence (up to 50 keys; key code plus hold time and three inter-key latencies, standardised on training data) to a 128-dimensional unit-length embedding; two sentences are compared by cosine similarity. A baseline without learning compares summary statistics of the timings.
+
+Table~\ref{tab:keystroke} shows three training runs. Batch-hard triplet loss, as in TypeNet, nearly collapsed: the loss stayed at the margin and validation EER fluctuated between 21\% and 25\%. Supervised contrastive loss~\cite{khosla2020supervised} with batches of 64 participants $\times$ 5 sentences fixed this. Training on all $\sim$77{,}400 training participants with early stopping (best validation EER 4.52\% at epoch 105) halved the error again, to 4.69\% on unseen typists. Validation and test errors agree, so the model does not overfit.
+
+\begin{table}[t]
+\centering
+\caption{Keystroke verification on 2{,}000 unseen typists (one sentence vs.\ one sentence).}
+\label{tab:keystroke}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Verifier & EER & FAR at FRR = 0.1\% \\
+\midrule
+Baseline (timing statistics) & 26.52\% & 99.81\% \\
+LSTM, triplet loss, 10k users & 22.07\% & 65.75\% \\
+LSTM, supervised contrastive, 10k users & 9.94\% & 52.16\% \\
+LSTM, supervised contrastive, all users & \textbf{4.69\%} & \textbf{26.65\%} \\
+\midrule
+Paper, Table~I (literature) & 1.8\% (crossover) & 7\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Real systems compare a login sample with several enrolled samples. Using the last five sentences of each test participant as login attempts and the first $G$ of the remaining ten as enrolment (score: mean similarity), EER falls from 5.12\% ($G{=}1$) to 3.68\% ($G{=}2$), 2.79\% ($G{=}5$) and 2.49\% ($G{=}10$), close to the paper's assumed 1.8\% (Fig.~\ref{fig:enrol}). Most of the gain is reached by five sentences. At the paper's operating point (FRR 0.1\%), however, FAR is still 13.6\%, about twice the assumed 7\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/keystroke_enrolment.png}
+\caption{Keystroke EER as a function of the number of enrolled sentences, for the trained model and the untrained baseline, with the paper's assumed crossover rate (dashed).}
+\label{fig:enrol}
+\end{figure}
+
+\subsection{Face}
+We evaluated a pretrained FaceNet (Inception-ResNet-v1 trained on VGGFace2~\cite{cao2018vggface2}) with MTCNN alignment on LFW's official 6{,}000 pairs, without further training. Many LFW photographs show several people. Selecting the largest detected face gave an EER of 5.60\% (LFW accuracy 96.23\%); selecting the face that is both large and central, as in the reference implementation, reduced the EER to \textbf{0.67\%} and raised accuracy to 99.33\%~$\pm$~0.30\%, close to the published 99.65\%. A pixel baseline reaches 35.60\%. At the paper's operating point (FAR 1\%), FRR is 0.53\% instead of the assumed 20\%. Because VGGFace2 consists of celebrity images, some LFW identities may appear in its training data; published LFW results share this limitation.
+
+\subsection{Voice}
+All mini VoxCeleb speakers come from the VoxCeleb1 development set, on which the widely used ECAPA-TDNN model~\cite{desplanques2020ecapa, ravanelli2021speechbrain} was trained. We therefore used as our main model a WeSpeaker ResNet34~\cite{wang2023wespeaker} trained only on VoxCeleb2~\cite{chung2018voxceleb2}, whose speakers do not overlap with VoxCeleb1. It reached an EER of \textbf{1.38\%} on the 10 test speakers, against 1.31\% for ECAPA-TDNN, which had heard them, and 35.95\% for a spectral baseline. The overlap thus inflated the result by only 0.07 points. At the paper's operating point (FAR 2\%), FRR is 1.33\% instead of the assumed 10\%.
+
+\subsection{Summary}
+Table~\ref{tab:stage2} compares measured and assumed accuracy. Modern face and speaker verifiers are about ten and four times more accurate than the paper assumed; keystroke dynamics is somewhat less accurate unless several sentences are enrolled.
+
+\begin{table}[t]
+\centering
+\caption{Measured EER on unseen people vs.\ values assumed by the original framework.}
+\label{tab:stage2}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Factor & Paper assumed & Baseline & Our verifier \\
+\midrule
+Face & 6.8\% (lip feature) & 35.60\% & \textbf{0.67\%} \\
+Voice & 6\% (crossover) & 35.95\% & \textbf{1.38\%} \\
+Keystroke, 1 sentence & 1.8\% (crossover) & 26.52\% & 4.69\% \\
+Keystroke, 10 enrolled & 1.8\% (crossover) & 24.06\% & \textbf{2.49\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Verifier Behaviour Under Adverse Conditions}\label{sec:degradation}
+%=====================================================================
+Only the login sample of each pair was degraded, since users typically enrol once in good conditions.
+
+\subsection{Face: Light and Motion}
+Low light was simulated with a camera model: LFW images were treated as a 300-lux scene, converted to linear light, re-exposed for the target illuminance with Poisson photon noise and Gaussian read noise (full well 2{,}000 electrons at 300~lux, read noise 3 electrons), and brightened back, as a phone's automatic exposure does. Motion was simulated with horizontal motion blur of up to 25 pixels on the 250-pixel images.
+
+\begin{table}[t]
+\centering
+\caption{Face verification with a degraded login photo (6{,}000 LFW pairs).}
+\label{tab:face_deg}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Login photo & EER & FRR at FAR 1\% & Face found \\
+\midrule
+Original & 0.67\% & 0.53\% & 100\% \\
+1000 / 300 / 100 lux & 0.67--0.70\% & 0.50--0.57\% & 100\% \\
+30 lux & 0.87\% & 0.80\% & 100\% \\
+10 lux & 1.93\% & 3.00\% & 100\% \\
+3 lux & 13.90\% & 36.27\% & 99.32\% \\
+1 lux & 47.67\% & 98.43\% & 39.88\% \\
+\midrule
+Blur 6 px & 0.97\% & 0.87\% & 100\% \\
+Blur 15 px (walking) & 4.70\% & 12.87\% & 99.89\% \\
+Blur 25 px & 12.27\% & 48.07\% & 96.90\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:face_deg} and Fig.~\ref{fig:face_deg} show a flat region followed by a cliff. Face verification is practically unaffected down to 30~lux, triples its error at 10~lux, and becomes unusable below 3~lux, where noise first hides identity (faces are still detected) and then prevents detection altogether. The paper's lower limit of 100~lux is therefore too strict; about 10~lux would be justified. Motion blur raises the error gradually: small hand shake is harmless, while walking-level blur raises the EER about sevenfold, which supports the original ``user must be still'' rule with numbers. The lux values depend on the assumed sensor parameters, but the shape of the curve does not.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/degradation_face.png}
+\caption{Face EER and share of photos without a detected face, against scene light (left; shaded: the paper's allowed 100--1000~lux) and motion blur (right).}
+\label{fig:face_deg}
+\end{figure}
+
+\subsection{Voice: Background Noise}
+Each login clip was mixed with a DEMAND recording from one of 17 environments at signal-to-noise ratios (SNR) from 30 to $-5$~dB. Assuming speech reaches the phone at 65~dB SPL, these correspond to ambient levels of 35--70~dB, which allows comparison with the paper's 60~dB rule. Each clip kept the same noise recording at every level.
+
+On average over the 17 environments, the EER rises only from 1.38\% (no noise) to 1.59\% at 60~dB and 4.07\% at 70~dB (Fig.~\ref{fig:voice_deg}). The kind of noise matters more than its level: at 70~dB the EER stays at 1.38--1.61\% in a car, office, laundry room or bus, but reaches 8.07\% in a cafeteria, 8.92\% in a meeting room and 14.48\% in a restaurant. Environments full of other speakers (babble) are the most harmful, because babble resembles the target signal. The paper's 60~dB limit is reasonable on average but too blunt: voice remains reliable in loud steady noise and becomes unreliable in loud babble.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/degradation_voice.png}
+\caption{Voice EER against ambient noise level, averaged per environment category, with the paper's 60~dB limit.}
+\label{fig:voice_deg}
+\end{figure}
+
+%=====================================================================
+\section{Sensing the Context}\label{sec:context}
+%=====================================================================
+Light and sound level are read directly from a phone's sensors. Two quantities need a model.
+
+\emph{Motion.} From 2.56-second windows of accelerometer and gyroscope data (50~Hz, 50\% overlap) we computed 72 statistical and spectral features and trained a random forest~\cite{breiman2001random}. Tested leave-one-user-out on 8 users, it separates moving from still with 97.96\% accuracy (every user between 95.3\% and 99.8\%); a single threshold on the variation of total acceleration reaches 97.57\%. Motion is therefore cheap and reliable context.
+
+\emph{Harmful background sound.} We labelled an environment as harmful to voice if its voice EER at 0~dB SNR reached 2.5\% in Section~\ref{sec:degradation} (restaurant, cafeteria, river, meeting room, park), and trained classifiers on 4-second clips with loudness removed, since the level is measured separately. Table~\ref{tab:noise} reports balanced accuracy, where 50\% is chance. On later recordings of known environments all detectors are near perfect, but this hides memorisation: on environments never seen in training, hand-crafted spectral and speech-rhythm features are at chance. Features from a pretrained AudioSet model (AST~\cite{gong2021ast}) raise this to 66.50\% and recognise all three babble environments (76--99\% of their clips), because the model knows what speech sounds like. Errors remain where speech is present but harmless (bus, public square) and where harm comes from broadband water or wind noise (river, park), of which there are only two examples. With so few environments, a binary label is too coarse, so the next section uses AST's continuous babble score instead.
+
+\begin{table}[t]
+\centering
+\caption{Detecting voice-harmful background sound (balanced accuracy).}
+\label{tab:noise}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Features & Known environments & Unseen environment \\
+\midrule
+Hand-crafted (random forest) & 99.09\% & 49.00\% \\
+AST class probabilities (logistic) & 98.60\% & \textbf{66.50\%} \\
+AST embedding (logistic) & 98.98\% & 66.67\% \\
+AST babble + water scores only & 77.84\% & 69.74\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%=====================================================================
+\section{A Learned Trust Function}\label{sec:trust}
+%=====================================================================
+\subsection{Formulation}
+The original calibrated trust of factor $f$ on device $d$ and medium $m$ is
+\begin{equation}
+T_{\text{paper}}(f,d,m) = P(f,d,m)\,\bigl(1-\eer_f\bigr),
+\end{equation}
+where $P$ is the preference from the NLPPPC and $\eer_f$ a fixed literature value. Since no data exist on devices and media, we keep $P$ (recovered from Table~II by dividing out the paper's $1-\eer_f$) and replace the fixed error rate with the error rate measured in the current context $c$:
+\begin{equation}
+T(f,d,m,c) = P(f,d,m)\,\bigl(1-2\,\eer_f(c)\bigr).
+\label{eq:trust}
+\end{equation}
+
+\subsection{Why Youden's Index}
+The factor $1-2\,\eer$ is Youden's index~\cite{youden1950index}, $J=\mathrm{TPR}-\mathrm{FPR}$, evaluated at the EER operating point, where $\mathrm{TPR}=1-\eer$ and $\mathrm{FPR}=\eer$. It equals 1 for a perfect verifier and 0 for one that is no better than chance. The original factor $1-\eer$ instead leaves half of the trust to a verifier at chance. This case occurs in practice: at 1~lux face verification has an EER of 47.7\%, and its trust on a phone over Wi-Fi is 0.82 under the original scaling but 0.07 under Youden's index. For good conditions the two scalings are almost identical (0.7\% EER: 1.56 vs.\ 1.55).
+
+\subsection{Error Models per Factor}
+\emph{Face}: the measured light and blur curves are interpolated (light in $\log_{10}$ lux); walking is taken as 15~px of blur; excess errors over the clean EER are added. \emph{Keystroke}: the enrolment curve is interpolated in the number of enrolled sentences. \emph{Fingerprint}, for which no public data were available, keeps the paper's 2\%. \emph{Voice}: we fit
+\begin{equation}
+\eer_v = e_0 + (0.5-e_0)\,\sigma\!\bigl(\beta_0+\beta_1\ell+\beta_2 b+\beta_3 b\ell\bigr),
+\end{equation}
+where $e_0=1.38\%$ is the clean EER, $\ell=(L-65)/10$ the ambient level $L$ in 10-dB steps above the speech level, and $b$ the AST babble score, by least squares on $\log\eer$ over the 102 measured points. Predicting each environment's whole curve without having seen it, the mean absolute error is 0.55 percentage points (1.50 at $\geq$65~dB), against 0.61 (1.66) for a model using the level only; adding a water/wind score does not help (0.58). The babble score thus improves prediction modestly, mainly at loud levels. The restaurant remains underestimated (predicted 5.2\% at 70~dB, measured 14.5\%), because the bus and public square also contain speech without harming voice.
+
+\subsection{Learned vs.\ Original Trust}
+Table~\ref{tab:trust} and Fig.~\ref{fig:trust} compare the two. The original rules set trust to zero for face in a dim living room and for voice in a car or at 62~dB in a cafeteria, although the measured error rates there are at most 2.2\%. Where conditions are genuinely bad, learned trust decreases in proportion to the measured error rather than to zero.
+
+\begin{table}[t]
+\centering
+\caption{Trust on a phone over Wi-Fi, original $\rightarrow$ learned (measured EER in brackets). Zero: excluded by the original rules.}
+\label{tab:trust}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Situation & Face & Voice \\
+\midrule
+Office (300 lux, 40 dB) & 1.46 $\rightarrow$ 1.55 & 1.41 $\rightarrow$ 1.46 \\
+Dim living room (30 lux) & 0 $\rightarrow$ 1.54 (0.9\%) & 1.41 $\rightarrow$ 1.46 \\
+Bedroom at night (5 lux) & 0 $\rightarrow$ 1.29 (8.8\%) & 1.41 $\rightarrow$ 1.46 \\
+Walking, street (65 dB) & 0 $\rightarrow$ 1.42 (4.7\%) & 0 $\rightarrow$ 1.45 (1.7\%) \\
+Car passenger (70 dB) & 1.46 $\rightarrow$ 1.55 & 0 $\rightarrow$ 1.43 (2.2\%) \\
+Cafeteria (62 dB, babble) & 1.46 $\rightarrow$ 1.55 & 0 $\rightarrow$ 1.44 (1.9\%) \\
+Restaurant (70 dB, babble) & 1.46 $\rightarrow$ 1.54 & 0 $\rightarrow$ 1.34 (5.2\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/trust_curves.png}
+\caption{Trust on a phone over Wi-Fi: learned trust (coloured) against the original rules (black) for face vs.\ light, voice vs.\ noise for three kinds of background sound, and keystroke vs.\ enrolled sentences.}
+\label{fig:trust}
+\end{figure*}
+
+%=====================================================================
+\section{Adaptive Selection on Measured Error Rates}\label{sec:selection}
+%=====================================================================
+\subsection{Strategies}
+All adaptive strategies use the original selection rule: among sets $S$ of one to three available factors with $\min(U_{\max}, \sum_{f\in S}T_f)\geq\tau$, maximise
+\begin{equation}
+\textstyle\sum_{f\in S}T_f \;-\; \lambda |S| \;-\; \mu\, \frac{|S\cap S_{t-1}|}{|S\cup S_{t-1}|},
+\end{equation}
+excluding an exact repeat of the previous set $S_{t-1}$, with $\lambda=0.15$, $\mu=1$, and a random choice among sets within 0.10 of the best score. If no set reaches $\tau$, the strongest available set is used. We compare: (i) \emph{ours}, learned trust plus a usability guard that excludes any factor whose predicted EER exceeds 5\% (fixed before evaluation, roughly the paper's own face EER); (ii) learned trust without the guard; (iii) the \emph{original method} (Table~II trust and environmental rules); (iv) static ``optimal'' selection; and (v) random selection of two factors. Factors are face, voice, keystroke and fingerprint.
+
+\subsection{Simulation and Scoring}
+We simulated 2{,}000 sessions of 8 logins each. Each login draws a device and medium, light between 1 and 2{,}000~lux (60\% bright, 25\% dim, 15\% dark), walking (35\% on phones), one of the 17 noise environments at one of the six measured levels, and 1--10 enrolled sentences per user. Each chosen set is scored with the error rates \emph{measured} for that situation: the probability that a genuine user is accepted is $\prod_{f\in S}(1-\eer_f)$, and that a zero-effort impostor is accepted is $\prod_{f\in S}\eer_f$, with each verifier at its EER threshold and factors assumed independent. Our strategy only observes what a phone could measure (noise level and babble score) and predicts voice EER with the model of Section~\ref{sec:trust}, while scoring uses the measurement for the actual environment, so its prediction errors count against it.
+
+\subsection{Results}
+\begin{table*}[t]
+\centering
+\caption{Strategies on 16{,}000 simulated logins scored with measured error rates. ``Failing factor'': a chosen factor with EER $\geq$ 20\%.}
+\label{tab:selection}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Strategy & Genuine accepted & Impostor accepted & Factors / login & Failing factor & Same set twice & No set reaches $\tau$ & Only a repeat reaches $\tau$ \\
+\midrule
+\textbf{Ours: learned trust + 5\% guard} & \textbf{95.13\%} & \textbf{0.0134\%} & 2.58 & \textbf{0.0\%} & 3.2\% & \textbf{1.0\%} & 3.1\% \\
+Learned trust, no guard & 93.78\% & 0.0106\% & 2.67 & 1.6\% & 0.3\% & 0.0\% & 0.3\% \\
+Original method~\cite{nag2015adaptive} & 95.12\% & 0.0295\% & 2.38 & 0.0\% & 11.2\% & 9.9\% & 7.3\% \\
+Static ``optimal'' & 93.35\% & 0.0130\% & 2.75 & 2.2\% & 48.7\% & -- & -- \\
+Random & 94.47\% & 0.0747\% & 2.00 & 3.0\% & 14.3\% & -- & -- \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Genuine / impostor acceptance by situation (a login can belong to several groups).}
+\label{tab:situation}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Situation ($n$) & Ours & Original & Random \\
+\midrule
+Good (6{,}144) & 96.0 / 0.010 & 95.5 / 0.013 & 96.4 / 0.031 \\
+Dim (3{,}973) & 95.1 / 0.012 & 94.8 / 0.038 & 95.7 / 0.047 \\
+Dark (2{,}383) & 94.8 / 0.031 & 94.8 / 0.039 & 87.0 / 0.251 \\
+Loud (3{,}665) & 94.7 / 0.023 & 95.1 / 0.044 & 93.8 / 0.095 \\
+Walking (2{,}822) & 92.7 / 0.010 & 94.8 / 0.065 & 92.9 / 0.112 \\
+\bottomrule
+\multicolumn{4}{@{}l@{}}{\footnotesize Values in \%. Dim: 10--100 lux; dark: $<$10 lux; loud: $\geq$65 dB.}
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/selector_comparison.png}
+\caption{Genuine acceptance, impostor acceptance and factors per login for the five strategies.}
+\label{fig:selection}
+\end{figure*}
+
+Table~\ref{tab:selection} and Fig.~\ref{fig:selection} summarise the comparison; four random seeds changed no figure by more than 0.05 percentage points. Our strategy accepts genuine users as often as the original method (95.13\% vs.\ 95.12\%) but accepts \textbf{2.2$\times$ fewer impostors} (0.0134\% vs.\ 0.0295\%). The difference has a clear source. The original rules exclude so many factors that in 9.9\% of logins no set reaches the required trust and a weaker set must be used, and in a further 7.3\% only the previous set would, forcing a repeat. When the user walks (Table~\ref{tab:situation}), the original method switches face and voice off entirely and accepts impostors 6$\times$ more often than ours, which keeps both with reduced, measured trust; the price is a lower genuine acceptance in that situation (92.7\% vs.\ 94.8\%) because a third factor is needed.
+
+The guard matters for usability: without it, learned trust still selects a badly degraded factor in 1.6\% of logins (mostly face in the dark), lowering genuine acceptance to 93.8\% overall and 88.6\% in the dark. Learned trust thus decides \emph{how much} a factor counts, and the guard decides \emph{whether} it may be used. Our strategy also repeats itself less (3.2\% vs.\ 11.2\%; static selection: 48.7\%), at the cost of slightly more factors per login (2.58 vs.\ 2.38). Static selection is secure in good conditions but fails in the dark, and random selection is both the least secure and, in the dark, the least usable.
+
+%=====================================================================
+\section{Discussion}
+%=====================================================================
+\emph{Implications.} Replacing assumed trust with measured, context-dependent error rates changes what an adaptive selector does in exactly the situations adaptive MFA is meant for. Binary environmental rules waste factors that still work (face in dim rooms, voice in steady noise) and cannot express that a factor works less well rather than not at all. Measured degradation curves give both: a graded trust and a principled threshold for usability. The finding that noise type matters more than level suggests that adaptive systems should listen for babble, not just measure loudness.
+
+\emph{Limitations.} Impostors are zero-effort; presentation and replay attacks, which are central to biometric security, are not modelled, and factors are assumed independent. Device and medium preferences, and fingerprint accuracy, remain the paper's assumptions because no public data exist. Low light is simulated with a camera model, so the lux scale is approximate. The voice evaluation has 10 test speakers and 17 noise environments, and some LFW identities may appear in the face model's training data. Situations in the simulation are drawn from assumed probabilities rather than real login logs, and keystroke data come from desktop keyboards although the simulation also applies them to phones.
+
+\emph{Future work.} Collecting logins on real devices would allow device and network preferences to be learned instead of assumed. A larger and more varied noise collection would allow the harmful-noise model to separate distant from close babble. Presentation-attack detection could be added as a factor-specific term, and a contextual bandit could learn selection directly from login outcomes.
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+We replaced the assumed parts of a well-known adaptive MFA framework with measurements. Modern face and speaker verifiers are far more accurate than the literature values it relies on, and their degradation with light, motion and noise follows curves that its binary rules describe poorly: face works down to about 10--30~lux, and voice fails in loud babble rather than in loud noise as such. A trust function based on Youden's index of the measured error, combined with a simple usability guard, keeps the convenience of the original method while accepting 2.2 times fewer impostors in simulation. The approach is general: any factor whose error rate can be measured under varying conditions can be added in the same way.
+
+\section*{Reproducibility}
+Code, pinned dataset revisions, result files, GPU usage logs and an interactive simulator of the final system are available in the project repository. Every number in this paper is produced by the repository's scripts.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

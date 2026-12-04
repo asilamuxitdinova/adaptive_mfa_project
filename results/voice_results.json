@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-30",
+  "pairs": 8700,
+  "clips": 300,
+  "test_speakers": [
+    "id10233",
+    "id10361",
+    "id10445",
+    "id10509",
+    "id10640",
+    "id10659",
+    "id10689",
+    "id10736",
+    "id10906",
+    "id11083"
+  ],
+  "audio_minutes": 37.4,
+  "device": "cuda",
+  "paper_table_i": {
+    "far": 0.02,
+    "frr": 0.1,
+    "crossover": 0.06
+  },
+  "baseline": {
+    "eer": 0.3595402298850575,
+    "far": 0.3595402298850575,
+    "frr": 0.35954022988505746,
+    "threshold": 0.9940733909606934,
+    "frr_at_paper_far": 0.8337931034482758,
+    "far_at_paper_frr": 0.7579310344827587,
+    "genuine_pairs": 4350,
+    "impostor_pairs": 4350,
+    "seconds": 0.8
+  },
+  "wespeaker": {
+    "eer": 0.013793103448275876,
+    "far": 0.01379310344827589,
+    "frr": 0.013793103448275862,
+    "threshold": 0.28057482838630676,
+    "frr_at_paper_far": 0.013333333333333334,
+    "far_at_paper_frr": 0.0,
+    "genuine_pairs": 4350,
+    "impostor_pairs": 4350,
+    "seconds": 25.7
+  },
+  "ecapa": {
+    "eer": 0.013103448275862071,
+    "far": 0.013103448275862073,
+    "frr": 0.01310344827586207,
+    "threshold": 0.2028573900461197,
+    "frr_at_paper_far": 0.01310344827586207,
+    "far_at_paper_frr": 0.0,
+    "genuine_pairs": 4350,
+    "impostor_pairs": 4350,
+    "seconds": 7.6
+  }
+}

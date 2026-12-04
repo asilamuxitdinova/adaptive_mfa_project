@@ -1,0 +1,941 @@
+{
+  "date": "2026-11-30",
+  "model": "wespeaker",
+  "pairs": 8700,
+  "login_clips": 300,
+  "speech_db_spl": 65.0,
+  "paper": {
+    "far": 0.02,
+    "frr": 0.1,
+    "max_noise_db": 60
+  },
+  "results": [
+    {
+      "environment": "clean",
+      "category": "none",
+      "description": "no noise",
+      "snr_db": null,
+      "ambient_db": null,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "DKITCHEN",
+      "category": "domestic",
+      "description": "kitchen",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "DKITCHEN",
+      "category": "domestic",
+      "description": "kitchen",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "DKITCHEN",
+      "category": "domestic",
+      "description": "kitchen",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.014482758620689682,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "DKITCHEN",
+      "category": "domestic",
+      "description": "kitchen",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.01517241379310343,
+      "frr_at_paper_far": 0.014482758620689656
+    },
+    {
+      "environment": "DKITCHEN",
+      "category": "domestic",
+      "description": "kitchen",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.01632183908045979,
+      "frr_at_paper_far": 0.015632183908045976
+    },
+    {
+      "environment": "DKITCHEN",
+      "category": "domestic",
+      "description": "kitchen",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.019770114942528758,
+      "frr_at_paper_far": 0.01954022988505747
+    },
+    {
+      "environment": "DLIVING",
+      "category": "domestic",
+      "description": "living room",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "DLIVING",
+      "category": "domestic",
+      "description": "living room",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "DLIVING",
+      "category": "domestic",
+      "description": "living room",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "DLIVING",
+      "category": "domestic",
+      "description": "living room",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.014482758620689682,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "DLIVING",
+      "category": "domestic",
+      "description": "living room",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.015862068965517236,
+      "frr_at_paper_far": 0.014712643678160919
+    },
+    {
+      "environment": "DLIVING",
+      "category": "domestic",
+      "description": "living room",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.019540229885057454,
+      "frr_at_paper_far": 0.01954022988505747
+    },
+    {
+      "environment": "DWASHING",
+      "category": "domestic",
+      "description": "laundry room",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "DWASHING",
+      "category": "domestic",
+      "description": "laundry room",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "DWASHING",
+      "category": "domestic",
+      "description": "laundry room",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "DWASHING",
+      "category": "domestic",
+      "description": "laundry room",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "DWASHING",
+      "category": "domestic",
+      "description": "laundry room",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "DWASHING",
+      "category": "domestic",
+      "description": "laundry room",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "NFIELD",
+      "category": "nature",
+      "description": "sports field",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "NFIELD",
+      "category": "nature",
+      "description": "sports field",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "NFIELD",
+      "category": "nature",
+      "description": "sports field",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "NFIELD",
+      "category": "nature",
+      "description": "sports field",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "NFIELD",
+      "category": "nature",
+      "description": "sports field",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.014712643678160931,
+      "frr_at_paper_far": 0.014252873563218391
+    },
+    {
+      "environment": "NFIELD",
+      "category": "nature",
+      "description": "sports field",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.01701149425287354,
+      "frr_at_paper_far": 0.016781609195402298
+    },
+    {
+      "environment": "NPARK",
+      "category": "nature",
+      "description": "park",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "NPARK",
+      "category": "nature",
+      "description": "park",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "NPARK",
+      "category": "nature",
+      "description": "park",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.015402298850574736,
+      "frr_at_paper_far": 0.015402298850574713
+    },
+    {
+      "environment": "NPARK",
+      "category": "nature",
+      "description": "park",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.0186206896551724,
+      "frr_at_paper_far": 0.01839080459770115
+    },
+    {
+      "environment": "NPARK",
+      "category": "nature",
+      "description": "park",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.027816091954023,
+      "frr_at_paper_far": 0.030804597701149426
+    },
+    {
+      "environment": "NPARK",
+      "category": "nature",
+      "description": "park",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.0452873563218391,
+      "frr_at_paper_far": 0.07931034482758621
+    },
+    {
+      "environment": "NRIVER",
+      "category": "nature",
+      "description": "river",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "NRIVER",
+      "category": "nature",
+      "description": "river",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "NRIVER",
+      "category": "nature",
+      "description": "river",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.014712643678160931,
+      "frr_at_paper_far": 0.014252873563218391
+    },
+    {
+      "environment": "NRIVER",
+      "category": "nature",
+      "description": "river",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.018850574712643703,
+      "frr_at_paper_far": 0.01885057471264368
+    },
+    {
+      "environment": "NRIVER",
+      "category": "nature",
+      "description": "river",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.030574712643678163,
+      "frr_at_paper_far": 0.039310344827586205
+    },
+    {
+      "environment": "NRIVER",
+      "category": "nature",
+      "description": "river",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.06942528735632182,
+      "frr_at_paper_far": 0.14597701149425288
+    },
+    {
+      "environment": "OHALLWAY",
+      "category": "office",
+      "description": "hallway",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "OHALLWAY",
+      "category": "office",
+      "description": "hallway",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013563218390804571,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "OHALLWAY",
+      "category": "office",
+      "description": "hallway",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "OHALLWAY",
+      "category": "office",
+      "description": "hallway",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "OHALLWAY",
+      "category": "office",
+      "description": "hallway",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "OHALLWAY",
+      "category": "office",
+      "description": "hallway",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.015402298850574736,
+      "frr_at_paper_far": 0.014942528735632184
+    },
+    {
+      "environment": "OMEETING",
+      "category": "office",
+      "description": "meeting room",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "OMEETING",
+      "category": "office",
+      "description": "meeting room",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "OMEETING",
+      "category": "office",
+      "description": "meeting room",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.014252873563218376,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "OMEETING",
+      "category": "office",
+      "description": "meeting room",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.01701149425287354,
+      "frr_at_paper_far": 0.01632183908045977
+    },
+    {
+      "environment": "OMEETING",
+      "category": "office",
+      "description": "meeting room",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.02896551724137931,
+      "frr_at_paper_far": 0.035402298850574714
+    },
+    {
+      "environment": "OMEETING",
+      "category": "office",
+      "description": "meeting room",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.08919540229885059,
+      "frr_at_paper_far": 0.15908045977011495
+    },
+    {
+      "environment": "OOFFICE",
+      "category": "office",
+      "description": "office",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "OOFFICE",
+      "category": "office",
+      "description": "office",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "OOFFICE",
+      "category": "office",
+      "description": "office",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "OOFFICE",
+      "category": "office",
+      "description": "office",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "OOFFICE",
+      "category": "office",
+      "description": "office",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "OOFFICE",
+      "category": "office",
+      "description": "office",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.014022988505747127
+    },
+    {
+      "environment": "PCAFETER",
+      "category": "public",
+      "description": "cafeteria",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "PCAFETER",
+      "category": "public",
+      "description": "cafeteria",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "PCAFETER",
+      "category": "public",
+      "description": "cafeteria",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.014252873563218376,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "PCAFETER",
+      "category": "public",
+      "description": "cafeteria",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.016091954022988485,
+      "frr_at_paper_far": 0.015402298850574713
+    },
+    {
+      "environment": "PCAFETER",
+      "category": "public",
+      "description": "cafeteria",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.030804597701149416,
+      "frr_at_paper_far": 0.042298850574712644
+    },
+    {
+      "environment": "PCAFETER",
+      "category": "public",
+      "description": "cafeteria",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.08068965517241378,
+      "frr_at_paper_far": 0.18367816091954023
+    },
+    {
+      "environment": "PRESTO",
+      "category": "public",
+      "description": "restaurant",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "PRESTO",
+      "category": "public",
+      "description": "restaurant",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "PRESTO",
+      "category": "public",
+      "description": "restaurant",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.017701149425287346,
+      "frr_at_paper_far": 0.016551724137931035
+    },
+    {
+      "environment": "PRESTO",
+      "category": "public",
+      "description": "restaurant",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.02689655172413795,
+      "frr_at_paper_far": 0.031724137931034485
+    },
+    {
+      "environment": "PRESTO",
+      "category": "public",
+      "description": "restaurant",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.05310344827586209,
+      "frr_at_paper_far": 0.10574712643678161
+    },
+    {
+      "environment": "PRESTO",
+      "category": "public",
+      "description": "restaurant",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.14482758620689654,
+      "frr_at_paper_far": 0.4436781609195402
+    },
+    {
+      "environment": "PSTATION",
+      "category": "public",
+      "description": "train station",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "PSTATION",
+      "category": "public",
+      "description": "train station",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "PSTATION",
+      "category": "public",
+      "description": "train station",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.014252873563218376,
+      "frr_at_paper_far": 0.014022988505747127
+    },
+    {
+      "environment": "PSTATION",
+      "category": "public",
+      "description": "train station",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.016091954022988485,
+      "frr_at_paper_far": 0.014942528735632184
+    },
+    {
+      "environment": "PSTATION",
+      "category": "public",
+      "description": "train station",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.021149425287356312,
+      "frr_at_paper_far": 0.021379310344827585
+    },
+    {
+      "environment": "PSTATION",
+      "category": "public",
+      "description": "train station",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.03908045977011496,
+      "frr_at_paper_far": 0.05632183908045977
+    },
+    {
+      "environment": "SPSQUARE",
+      "category": "street",
+      "description": "public square",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "SPSQUARE",
+      "category": "street",
+      "description": "public square",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "SPSQUARE",
+      "category": "street",
+      "description": "public square",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "SPSQUARE",
+      "category": "street",
+      "description": "public square",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.014252873563218376,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "SPSQUARE",
+      "category": "street",
+      "description": "public square",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.016781609195402288,
+      "frr_at_paper_far": 0.016781609195402298
+    },
+    {
+      "environment": "SPSQUARE",
+      "category": "street",
+      "description": "public square",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.027126436781609198,
+      "frr_at_paper_far": 0.03218390804597701
+    },
+    {
+      "environment": "STRAFFIC",
+      "category": "street",
+      "description": "traffic",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "STRAFFIC",
+      "category": "street",
+      "description": "traffic",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "STRAFFIC",
+      "category": "street",
+      "description": "traffic",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "STRAFFIC",
+      "category": "street",
+      "description": "traffic",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.014022988505747127
+    },
+    {
+      "environment": "STRAFFIC",
+      "category": "street",
+      "description": "traffic",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.017701149425287346,
+      "frr_at_paper_far": 0.016091954022988506
+    },
+    {
+      "environment": "STRAFFIC",
+      "category": "street",
+      "description": "traffic",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.025517241379310336,
+      "frr_at_paper_far": 0.028965517241379312
+    },
+    {
+      "environment": "TBUS",
+      "category": "transport",
+      "description": "bus",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "TBUS",
+      "category": "transport",
+      "description": "bus",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013563218390804571,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "TBUS",
+      "category": "transport",
+      "description": "bus",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "TBUS",
+      "category": "transport",
+      "description": "bus",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "TBUS",
+      "category": "transport",
+      "description": "bus",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.014252873563218376,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "TBUS",
+      "category": "transport",
+      "description": "bus",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.016091954022988485,
+      "frr_at_paper_far": 0.015402298850574713
+    },
+    {
+      "environment": "TCAR",
+      "category": "transport",
+      "description": "car",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "TCAR",
+      "category": "transport",
+      "description": "car",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.013563218390804571,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "TCAR",
+      "category": "transport",
+      "description": "car",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "TCAR",
+      "category": "transport",
+      "description": "car",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "TCAR",
+      "category": "transport",
+      "description": "car",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "TCAR",
+      "category": "transport",
+      "description": "car",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013563218390804597
+    },
+    {
+      "environment": "TMETRO",
+      "category": "transport",
+      "description": "metro",
+      "snr_db": 30,
+      "ambient_db": 35.0,
+      "eer": 0.013793103448275876,
+      "frr_at_paper_far": 0.013333333333333334
+    },
+    {
+      "environment": "TMETRO",
+      "category": "transport",
+      "description": "metro",
+      "snr_db": 20,
+      "ambient_db": 45.0,
+      "eer": 0.014022988505747125,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "TMETRO",
+      "category": "transport",
+      "description": "metro",
+      "snr_db": 10,
+      "ambient_db": 55.0,
+      "eer": 0.014252873563218376,
+      "frr_at_paper_far": 0.013793103448275862
+    },
+    {
+      "environment": "TMETRO",
+      "category": "transport",
+      "description": "metro",
+      "snr_db": 5,
+      "ambient_db": 60.0,
+      "eer": 0.01494252873563218,
+      "frr_at_paper_far": 0.014712643678160919
+    },
+    {
+      "environment": "TMETRO",
+      "category": "transport",
+      "description": "metro",
+      "snr_db": 0,
+      "ambient_db": 65.0,
+      "eer": 0.02045977011494251,
+      "frr_at_paper_far": 0.02045977011494253
+    },
+    {
+      "environment": "TMETRO",
+      "category": "transport",
+      "description": "metro",
+      "snr_db": -5,
+      "ambient_db": 70.0,
+      "eer": 0.040919540229885074,
+      "frr_at_paper_far": 0.056091954022988506
+    }
+  ]
+}
