@@ -3,8 +3,8 @@
 `main.tex` is the project report in IEEE conference format, with `references.bib` and the figures in `figures/`
 (copied from `results/`). `main.pdf` is the compiled version.
 
-**Before submitting:** replace the `[Author names]` / `[Department, University]` / `[City, Country]` placeholders
-in `main.tex`.
+Authors: Muxitdinova Asila, Ravshanova Sogdiana, Sayfiddinov Doniyor (Cyber Security Faculty, Computer Science
+Department, New Uzbekistan University).
 
 **Compile** (needs a LaTeX installation with the IEEEtran class, e.g. `texlive-publishers`; it is installed on the
 project server, not on the laptop):
