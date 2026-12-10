@@ -105,11 +105,15 @@ adaptive_mfa_project/
 │   ├── fit_trust.py            # Stage 5: fit trust from the Stage 2-4 measurements
 │   ├── evaluate_selector.py    # Stage 6: strategies compared on measured error rates
 │   ├── build_website.py        # bakes the latest results into the website
-│   ├── deploy_website.sh       # rebuilds the website and copies it to the server
+│   ├── deploy_website.sh       # rebuilds the older static website and copies it to the server
+│   ├── deploy_web.sh           # builds the Vue app and Go server and restarts them on the server
+│   ├── export_go_model.py      # exports the keystroke model + reference outputs for the Go server
 │   ├── serve_typing_api.py     # web API for the live typing challenge
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
 ├── paper/                      # project report: main.tex (IEEE format), references.bib, figures/, main.pdf
 ├── deploy/                     # nginx and systemd configs for the server, deploy/README.md
+├── server/                     # Go back end: keystroke model in Go, trust, selector, typing arena, API
+├── web/                        # Vue 3 front end (Vite): hero, typing arena, situation lab, findings
 ├── website/
 │   ├── template.html           # page source (edit this)
 │   ├── index.html              # built page: open in a browser or serve with GitHub Pages
@@ -747,6 +751,38 @@ The website's opening section is now interactive. Audience members **enrol** by 
 - **7 new tests.**
 
 **Finding: the keystroke model ignores which keys are pressed.** The Hugging Face copy of Aalto already stores key codes ÷ 255, and `src/keystroke_data._to_array` divides by 255 again, so the key-code feature is almost constant (~0.001) and the model learned from **timing only**. It still reached EER 4.69% (2.49% with enrolment); TypeNet uses key codes too, so fixing the double scaling and retraining (~26 min on the L4) might improve it. The live challenge reproduces the trained behaviour exactly, so it stays correct either way.
+
+### Website v2: Vue front end + Go back end (2026-12-10)
+
+The website was rebuilt as a **Vue 3** app (`web/`, built with Vite) served by a **Go** server (`server/`), with a colourful, more playful design. Every authentication factor has its own colour, and so does each method (ours mint, the paper's pink).
+
+**Sections:**
+- **Hero:** factor icons orbiting a lock; the headline numbers count up.
+- **Typing arena:**
+  - enrol, log in, impersonate
+  - a live **rhythm strip** (each key drawn as a bar from press to release)
+  - a **similarity gauge** whose needle swings while you type
+  - confetti when someone gets in, and the room's live acceptance rates
+  - a "fooled the model" leaderboard with name avatars
+- **Situation lab:**
+  - presets and controls
+  - an **illustrated scene** that reacts: the room darkens with lux, sound waves grow with dB, speech bubbles appear when there are other voices, the figure walks
+  - two decision cards (our method vs the paper's) with lit-up factor tiles, a trust meter, and the odds that a real user or an impostor gets in
+- **Findings:** a tab per stage: accuracy cards, breaking-point charts, the voice heat grid, sensing, trust curves, and the final showdown bars.
+- **How we built it:** the six stages, the limitations and the technology used.
+
+**Back end in Go, with no Python at runtime:**
+- **The trained keystroke LSTM is re-implemented in Go** (`server/model.go`) from weights exported by `scripts/export_go_model.py`.
+- **The trust function and the selector are ported to Go** (`server/trust.go`, `server/selector.go`). The situation lab's decisions and the trust curves (`/api/curves`) come from Go.
+- **Same API contract as the Python version:** `/api/room`, `/api/enrol`, `/api/verify`, `/api/score`, `/api/delete`, `/api/reset`, plus `/api/select`, `/api/curves` and `/api/results`.
+
+**Verified (`go test`):**
+- **Embeddings:** the Go model gives the same embeddings as PyTorch for 5 reference samples (largest difference < 0.00001).
+- **Trust and selector:** EER, trust, paper trust, `can_reach` and the best set score match the Python code exactly in 60 random situations.
+- **Plus:** the feature definitions, the arena rules (owner accepted, impostor rejected, profile expiry, delete token) and the full HTTP API.
+- **In a browser:** all sections render, an owner login through the arena with real key events works against the Go server (gauge, rhythm strip, verdict, confetti, room counters), and nothing scrolls sideways at phone width.
+
+**Deploy:** see `deploy/README.md`. The service `mfa-web` replaces the Python `typing-api` service on the same port.
 
 ### Planned stages
 

@@ -9,6 +9,7 @@ Run from the project root:
     python scripts/build_website.py
 
 Outputs:
+    results/site_data.json  the same numbers for the Vue website, served by the Go server (server/)
     website/index.html      complete page: open it in a browser, or serve it with GitHub Pages
     website/artifact.html   the same page without <html>/<head>/<body>, for publishing as an Artifact
 """
@@ -81,7 +82,9 @@ def main():
     template = (args.website / "template.html").read_text(encoding="utf-8")
     if SPLIT not in template or "__DATA__" not in template:
         raise SystemExit("template.html needs a <!--BODY--> marker and a __DATA__ placeholder")
-    data = json.dumps(collect(args.results), separators=(",", ":")).replace("</", "<\\/")
+    site = collect(args.results)
+    (args.results / "site_data.json").write_text(json.dumps(site, separators=(",", ":")))   # for the Go server
+    data = json.dumps(site, separators=(",", ":")).replace("</", "<\\/")
     page = template.replace("__DATA__", data)
     head, body = page.split(SPLIT, 1)
     (args.website / "artifact.html").write_text(head + body, encoding="utf-8")

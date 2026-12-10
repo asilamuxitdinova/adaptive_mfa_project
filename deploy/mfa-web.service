@@ -1,0 +1,19 @@
+# systemd service for the website: the Go server (server/) serving the Vue app (web/dist) and the API.
+# Installed on the server as /etc/systemd/system/mfa-web.service; see deploy/README.md.
+[Unit]
+Description=Context-Aware MFA website (Go server + Vue app)
+After=network.target
+
+[Service]
+User=asila
+WorkingDirectory=/home/asila/adaptive_mfa_project
+# TYPING_ADMIN_KEY=... (key for resetting the typing arena), readable by root only
+EnvironmentFile=-/etc/typing-api.env
+ExecStart=/home/asila/adaptive_mfa_project/server/mfaweb -addr 127.0.0.1:8001 -model models/keystroke_typenet.json -results results -static web/dist
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

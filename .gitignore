@@ -26,3 +26,8 @@ paper/*.log
 paper/*.out
 paper/*.fls
 paper/*.fdb_latexmk
+
+# Go server binary and Vue build output
+server/mfaweb
+web/node_modules/
+web/dist/
