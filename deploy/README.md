@@ -19,7 +19,7 @@ cd ~/adaptive_mfa_project
 sudo cp deploy/typing-api.service /etc/systemd/system/typing-api.service
 echo "TYPING_ADMIN_KEY=$(openssl rand -hex 16)" | sudo tee /etc/typing-api.env >/dev/null && sudo chmod 600 /etc/typing-api.env
 sudo systemctl daemon-reload && sudo systemctl enable --now typing-api
-sudo cp deploy/nginx-adaptive-mfa.conf /etc/nginx/sites-available/adaptive-mfa && sudo nginx -t && sudo systemctl reload nginx
+sudo cp deploy/nginx-adaptive-mfa.conf /etc/nginx/sites-available/adaptive-mfa && sudo nginx -t && sudo systemctl restart nginx   # (a reload did not pick up config changes on this server)
 ```
 
 ## Everyday use
