@@ -157,6 +157,47 @@ figure { margin: 0; }
 .limits { display: grid; gap: 8px; padding-left: 20px; margin: 0; max-width: 80ch; }
 footer { border-top: 1px solid var(--line); padding-block: 28px 40px; font-size: 0.85rem; color: var(--muted); }
 footer .wrap { display: grid; gap: 8px; }
+
+/* typing challenge */
+.tc { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .tc { grid-template-columns: 1fr; } }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
+.tab { font: 600 0.85rem/1.2 var(--body); text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--muted); cursor: pointer; display: grid; gap: 2px; }
+.tab small { font: 500 0.7rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.tab[aria-selected="true"] { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 -3px 0 var(--ours); }
+.tab:disabled { opacity: .45; cursor: not-allowed; }
+.prompt { font: 500 clamp(1.05rem, 2.2vw, 1.35rem)/1.5 var(--mono); padding: 14px 16px; background: var(--sunk); border-radius: var(--radius); letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.prompt .ok { color: var(--ours); } .prompt .bad { color: var(--bad); text-decoration: underline; } .prompt .rest { color: var(--muted); }
+.prompt .caret { border-left: 2px solid var(--ink); margin-left: -1px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { border-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .prompt .caret { animation: none; } }
+textarea.typebox { width: 100%; min-height: 64px; resize: none; font: 400 1rem/1.5 var(--mono); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+textarea.typebox:focus { outline: 2px solid var(--ours); outline-offset: 1px; }
+.tc-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.dots { display: flex; gap: 6px; } .dots i { width: 22px; height: 6px; border-radius: 3px; background: var(--line); } .dots i.done { background: var(--ours); } .dots i.now { background: var(--ink); }
+input.text { font: 400 1rem/1.2 var(--body); padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); width: 100%; }
+.simbar { display: grid; gap: 6px; }
+.simbar .track { position: relative; height: 18px; border-radius: 9px; background: var(--sunk); overflow: hidden; }
+.simbar .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--other); border-radius: 9px; transition: width .25s, background .25s; }
+.simbar .fill.pass { background: var(--ours); }
+.simbar .thr { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.simbar .legend { display: flex; justify-content: space-between; font: 400 0.75rem/1.2 var(--mono); color: var(--muted); }
+.verdict { font: 700 clamp(1.6rem, 4vw, 2.4rem)/1.1 var(--display); letter-spacing: 0.02em; padding: 12px 16px; border-radius: var(--radius); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.verdict.in { background: var(--ours-soft); color: var(--ours); } .verdict.out { background: var(--bad-soft); color: var(--bad); }
+.verdict small { font: 500 0.85rem/1.3 var(--mono); }
+@keyframes pop { from { transform: scale(.96); opacity: .4; } to { transform: none; opacity: 1; } }
+.verdict.show { animation: pop .25s ease-out; }
+.room { display: grid; gap: 14px; }
+.room .big2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.room .cell { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: grid; gap: 2px; }
+.room .cell .n { font: 600 1.7rem/1.1 var(--display); }
+.room .cell p { font-size: 0.8rem; color: var(--muted); }
+.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.88rem; }
+.board li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 4px; background: var(--sunk); }
+.board li .num { white-space: nowrap; }
+.notice { font-size: 0.88rem; padding: 12px 14px; border-radius: var(--radius); background: var(--paper-soft); color: var(--ink); }
+.hero-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+a.btn { text-decoration: none; display: inline-block; }
 </style>
 <!--BODY-->
 <header class="bar gutter">
@@ -166,6 +207,7 @@ footer .wrap { display: grid; gap: 8px; }
       Context-Aware MFA
     </a>
     <nav aria-label="Sections">
+      <a href="#challenge">Typing challenge</a>
       <a href="#simulator">Simulator</a>
       <a href="#results">Results</a>
       <a href="#method">Method</a>
@@ -179,9 +221,41 @@ footer .wrap { display: grid; gap: 8px; }
       <span class="eyebrow">Adaptive multi-factor authentication · built on Nag, Roy &amp; Dasgupta, IEEE SSCI 2015</span>
       <h1>Ask for the login checks that work in this room, right now</h1>
       <p class="lead">A face check fails in the dark, a voice check fails in a busy restaurant. The original method switches factors on and off with fixed rules and literature error rates. We measured the real error rates of face, voice and typing-rhythm verifiers under changing light, noise and motion, and let those measurements decide which checks to ask for.</p>
+      <div class="hero-cta"><a class="btn" href="#challenge">Try to fool our typing model</a><a class="btn ghost" href="#simulator">Play with the simulator</a></div>
       <div class="stats" id="stats"></div>
     </div>
   </div>
+
+  <section id="challenge" class="gutter" aria-labelledby="tc-title">
+    <div class="wrap">
+      <div class="intro">
+        <span class="eyebrow">Live typing challenge</span>
+        <h2 id="tc-title">Can you type like someone else?</h2>
+        <p class="muted">Everyone types with a rhythm of their own: how long each key is held, how fast the next one follows. Enrol by typing five short sentences, log in as yourself, then try to break into a friend's profile. Our keystroke model, trained on 77,000 typists, decides every attempt live. Use a physical keyboard. Only a 128-number summary of your rhythm is kept, in memory, for 12 hours; never the keys you type.</p>
+      </div>
+      <div class="notice" id="tc-offline" hidden>The live challenge needs the project server. It runs on the hosted website; this copy shows the results only.</div>
+      <div class="tc" id="tc-main">
+        <div class="panel">
+          <div class="tabs" role="tablist" aria-label="Challenge steps">
+            <button class="tab" role="tab" id="tab-enrol" aria-selected="true" aria-controls="tc-panel"><small>Step 1</small>Enrol</button>
+            <button class="tab" role="tab" id="tab-login" aria-selected="false" aria-controls="tc-panel"><small>Step 2</small>Log in as you</button>
+            <button class="tab" role="tab" id="tab-attack" aria-selected="false" aria-controls="tc-panel"><small>Step 3</small>Impersonate</button>
+          </div>
+          <div id="tc-panel" role="tabpanel" class="controls"></div>
+        </div>
+        <div class="panel room" aria-live="polite">
+          <div class="tc-row"><h3>This room, live</h3><span class="hint" id="tc-count"></span></div>
+          <div class="big2">
+            <div class="cell"><span class="n ours" id="tc-gen">–</span><p id="tc-gen-p">real owners let in</p></div>
+            <div class="cell"><span class="n" style="color:var(--bad)" id="tc-imp">–</span><p id="tc-imp-p">impostors let in</p></div>
+          </div>
+          <p class="hint">On 2,000 test typists with 5 enrolled sentences we measured 97.2% of owners let in and 2.8% of impostors (EER 2.79%). Your room is a fresh, small test of the same model.</p>
+          <div><h3 style="font-size:1rem;margin-bottom:6px">Fooled the model</h3><ol class="board" id="tc-fooled"></ol></div>
+          <div><h3 style="font-size:1rem;margin-bottom:6px">Closest misses</h3><ol class="board" id="tc-closest"></ol></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section id="simulator" class="gutter" aria-labelledby="sim-title">
     <div class="wrap">
@@ -689,6 +763,167 @@ function renderResults() {
   el("built").textContent = `Numbers generated from the project's result files on ${D.built}.`;
 }
 
+
+/* ---------- live typing challenge (talks to scripts/serve_typing_api.py) ---------- */
+const TC = (() => {
+  const PROMPTS = ["the weather was cold but the coffee was warm", "please remember to lock the door when you leave",
+    "we walked along the river until the sun went down", "a good password is long and hard to guess",
+    "she sent the message before the meeting started", "the train to the city leaves every twenty minutes",
+    "he forgot his keys on the table by the window", "learning to type fast takes a lot of practice",
+    "my favourite place to study is the quiet library", "the students presented their project on friday",
+    "our phones know more about us than we think", "it rained all night and the streets were empty"];
+  const ENROL_N = 5, MIN_RATIO = 0.8;
+  const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = { get() { try { return JSON.parse(localStorage.getItem("tc-me") || "null"); } catch { return null; } },
+    set(v) { try { v ? localStorage.setItem("tc-me", JSON.stringify(v)) : localStorage.removeItem("tc-me"); } catch {} } };
+  let me = store.get(), status = null, step = "enrol", online = false, enrolSamples = [], usedPrompts = [];
+
+  async function api(path, body) {
+    const r = await fetch(`/api/${path}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `server answered ${r.status}`);
+    return data;
+  }
+  const pick = () => { const left = PROMPTS.filter(p => !usedPrompts.includes(p)); const p = (left.length ? left : PROMPTS)[Math.floor(Math.random() * (left.length || PROMPTS.length))]; usedPrompts.push(p); return p; };
+
+  /* records [keyCode, press_ms, release_ms] for every key, like the Aalto study's browser test */
+  function recorder(box, onKey, onEnter) {
+    const down = new Map(); let keys = [];
+    box.addEventListener("paste", e => e.preventDefault());
+    box.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); onEnter(); return; }
+      if (e.repeat || e.isComposing || e.keyCode === 229) return;
+      down.set(e.code || e.key, [e.keyCode, e.timeStamp]);
+    });
+    box.addEventListener("keyup", e => {
+      const k = e.code || e.key, d = down.get(k);
+      if (!d) return;
+      down.delete(k); keys.push([d[0], d[1], e.timeStamp]); onKey(keys);
+    });
+    return { keys: () => keys.slice(0, 300), reset() { keys = []; down.clear(); box.value = ""; } };
+  }
+  function promptView(el, prompt, typed) {
+    let h = "";
+    for (let i = 0; i < prompt.length; i++) {
+      if (i < typed.length) h += `<span class="${typed[i] === prompt[i] ? "ok" : "bad"}">${esc(prompt[i])}</span>`;
+      else h += `${i === typed.length ? '<span class="caret"></span>' : ""}<span class="rest">${esc(prompt[i])}</span>`;
+    }
+    el.innerHTML = h + (typed.length >= prompt.length ? '<span class="caret"></span>' : "");
+  }
+  function simbar(el, score, thr) {
+    const lo = -0.2, hi = 1, pos = (v) => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+    el.innerHTML = `<div class="track"><div class="fill ${score !== null && score >= thr ? "pass" : ""}" style="width:${score === null ? 0 : pos(score)}%"></div><div class="thr" style="left:${pos(thr)}%"></div></div>
+      <div class="legend"><span>similarity ${score === null ? "…" : score.toFixed(3)}</span><span>needed ${thr.toFixed(3)}</span></div>`;
+  }
+  function typingArea(panel, label, prompt, opts) {
+    panel.insertAdjacentHTML("beforeend", `<div class="field"><span class="label">${label}</span><div class="prompt" id="tc-prompt"></div></div>
+      <textarea class="typebox" id="tc-box" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Type the sentence above, then press Enter"></textarea>
+      ${opts.meter ? '<div class="simbar" id="tc-meter"></div>' : ""}<div id="tc-result"></div>
+      <div class="tc-row"><span class="hint">Type the sentence, then press Enter.</span><button class="btn" id="tc-submit" type="button">${opts.button}</button></div>`);
+    const box = el("tc-box"), pv = el("tc-prompt");
+    promptView(pv, prompt, "");
+    let liveTimer = null, liveBusy = false;
+    const rec = recorder(box, (keys) => {
+      if (opts.meter && keys.length >= 12 && !liveBusy) {
+        clearTimeout(liveTimer);
+        liveTimer = setTimeout(async () => { liveBusy = true;
+          try { const r = await api("score", { profile_id: opts.target(), sample: rec.keys() }); simbar(el("tc-meter"), r.score, r.threshold); } catch {} liveBusy = false; }, 250);
+      }
+    }, () => el("tc-submit").click());
+    box.addEventListener("input", () => promptView(pv, prompt, box.value));
+    if (opts.meter) simbar(el("tc-meter"), null, status ? status.threshold : 0.46);
+    el("tc-submit").addEventListener("click", async () => {
+      if (box.value.length < MIN_RATIO * prompt.length) { el("tc-result").innerHTML = `<p class="warn">Type the whole sentence first.</p>`; box.focus(); return; }
+      if (rec.keys().length < 10) {
+        el("tc-result").innerHTML = `<p class="warn">Your key presses were not recorded. Type on a physical keyboard; on-screen keyboards and autocomplete do not report key timing.</p>`;
+        rec.reset(); promptView(pv, prompt, ""); box.focus(); return;
+      }
+      el("tc-submit").disabled = true;
+      try { await opts.submit(rec.keys(), rec); } catch (e) { el("tc-result").innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
+      el("tc-submit").disabled = false;
+    });
+    box.focus({ preventScroll: true });
+  }
+  function verdict(r, who) {
+    el("tc-result").innerHTML = `<div class="verdict show ${r.accepted ? "in" : "out"}"><span>${r.accepted ? "Accepted" : "Rejected"}</span>
+      <small>${esc(who)} · similarity ${r.score.toFixed(3)} / needed ${r.threshold.toFixed(3)}</small></div>`;
+    simbarIfAny(r);
+  }
+  const simbarIfAny = (r) => { if (el("tc-meter")) simbar(el("tc-meter"), r.score, r.threshold); };
+
+  function render() {
+    for (const s of ["enrol", "login", "attack"]) el(`tab-${s}`).setAttribute("aria-selected", String(s === step));
+    el("tab-login").disabled = !me;
+    const panel = el("tc-panel"); panel.innerHTML = "";
+    if (step === "enrol") {
+      if (me) {
+        panel.innerHTML = `<p>You are enrolled as <strong>${esc(me.name)}</strong>. Your five sentences agreed with each other at a similarity of ${me.self_similarity.toFixed(2)}.</p>
+          <div class="tc-row"><button class="btn" type="button" id="tc-go-login">Log in as ${esc(me.name)}</button><button class="btn ghost" type="button" id="tc-forget">Delete my typing profile</button></div>`;
+        el("tc-go-login").onclick = () => { step = "login"; render(); };
+        el("tc-forget").onclick = async () => { try { await api("delete", { profile_id: me.id, token: me.token }); } catch {} me = null; store.set(null); enrolSamples = []; refresh(); render(); };
+        return;
+      }
+      const n = enrolSamples.length;
+      panel.innerHTML = `<div class="field"><label for="tc-name">Your name (shown to the room)</label><input class="text" id="tc-name" maxlength="24" autocomplete="off" value="${esc(TC._name || "")}"></div>
+        <div class="tc-row"><span class="label">Sentence ${n + 1} of ${ENROL_N}</span><div class="dots">${Array.from({ length: ENROL_N }, (_, i) => `<i class="${i < n ? "done" : i === n ? "now" : ""}"></i>`).join("")}</div></div>`;
+      el("tc-name").addEventListener("input", (e) => { TC._name = e.target.value; });
+      typingArea(panel, "Type this", pick(), { button: n + 1 < ENROL_N ? "Next sentence" : "Enrol me", submit: async (keys) => {
+        const name = (el("tc-name").value || "").trim();
+        if (!name) { el("tc-result").innerHTML = `<p class="warn">Enter your name first.</p>`; el("tc-name").focus(); return; }
+        enrolSamples.push(keys);
+        if (enrolSamples.length < ENROL_N) { render(); return; }
+        try { me = await api("enrol", { name, samples: enrolSamples }); store.set(me); enrolSamples = []; step = "login"; refresh(); render(); }
+        catch (e) { enrolSamples = []; throw e; }
+      } });
+    } else if (step === "login") {
+      panel.insertAdjacentHTML("beforeend", `<p class="muted">Type a new sentence as yourself. The bar shows, while you type, how close your rhythm is to your five enrolled sentences.</p>`);
+      typingArea(panel, `Log in as ${esc(me.name)}`, pick(), { button: "Log in", meter: true, target: () => me.id, submit: async (keys) => {
+        const r = await api("verify", { profile_id: me.id, sample: keys }); verdict(r, `${me.name} as ${me.name}`); refresh();
+      } });
+    } else {
+      const others = (status ? status.profiles : []).filter(p => !me || p.id !== me.id);
+      if (!others.length) { panel.innerHTML = `<p>No one else has enrolled yet. Ask the person next to you to enrol, then try to log in as them.</p>`; return; }
+      panel.innerHTML = `<div class="field"><label for="tc-target">Break into</label><select id="tc-target">${others.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></div>
+        ${me ? "" : `<div class="field"><label for="tc-attacker">Your name</label><input class="text" id="tc-attacker" maxlength="24" autocomplete="off" value="${esc(TC._name || "")}"></div>`}
+        <p class="hint">Watch how they type, then try to copy their speed and pauses.</p>`;
+      if (TC._target && others.some(p => p.id === TC._target)) el("tc-target").value = TC._target;
+      el("tc-target").addEventListener("change", (e) => { TC._target = e.target.value; });
+      if (el("tc-attacker")) el("tc-attacker").addEventListener("input", (e) => { TC._name = e.target.value; });
+      typingArea(panel, "Type this as them", pick(), { button: "Try to log in", meter: true, target: () => el("tc-target").value, submit: async (keys) => {
+        const attacker = me ? me.name : (el("tc-attacker").value || "").trim();
+        if (!attacker) { el("tc-result").innerHTML = `<p class="warn">Enter your name first.</p>`; return; }
+        const sel = el("tc-target"), targetName = sel.options[sel.selectedIndex].text;
+        const r = await api("verify", { profile_id: sel.value, sample: keys, attacker }); verdict(r, `${attacker} as ${targetName}`); refresh();
+      } });
+    }
+  }
+  function renderRoom() {
+    if (!status) return;
+    const g = status.genuine, i = status.impostor, pc = (a, n) => n ? `${Math.round(100 * a / n)}%` : "–";
+    el("tc-gen").textContent = pc(g.accepted, g.attempts); el("tc-gen-p").textContent = `real owners let in (${g.accepted} of ${g.attempts})`;
+    el("tc-imp").textContent = pc(i.accepted, i.attempts); el("tc-imp-p").textContent = `impostors let in (${i.accepted} of ${i.attempts})`;
+    el("tc-count").textContent = `${status.profiles.length} enrolled`;
+    const row = (a) => `<li><span>${esc(a.attacker)} → ${esc(a.target)}</span><span class="num">${a.score.toFixed(3)}</span></li>`;
+    el("tc-fooled").innerHTML = status.fooled.length ? status.fooled.map(row).join("") : `<li><span class="muted">Nobody yet</span></li>`;
+    el("tc-closest").innerHTML = status.closest.length ? status.closest.map(row).join("") : `<li><span class="muted">No attempts yet</span></li>`;
+  }
+  async function refresh() {
+    try { status = await api("status"); online = true; } catch { online = false; }
+    el("tc-offline").hidden = online; el("tc-main").hidden = !online;
+    if (online && me && !status.profiles.some(p => p.id === me.id)) { me = null; store.set(null); if (step !== "attack") { step = "enrol"; render(); } }
+    renderRoom();
+  }
+  async function init() {
+    for (const s of ["enrol", "login", "attack"]) el(`tab-${s}`).onclick = () => { step = s; render(); };
+    await refresh();
+    if (!online) return;
+    step = me ? "login" : "enrol"; render();
+    setInterval(() => { if (!document.hidden) refresh(); }, 4000);
+  }
+  return { init };
+})();
+
 initSim();
+TC.init();
 renderResults();
 </script>

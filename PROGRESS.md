@@ -84,6 +84,7 @@ adaptive_mfa_project/
 │   ├── audio_tags.py           # Stage 4 run 2: pretrained AudioSet tagger (AST)
 │   ├── trust.py                # Stage 5: learned trust function (numpy only)
 │   ├── selector.py             # Stage 6: adaptive factor selector (paper's logic, learned trust)
+│   ├── typing_service.py       # live typing challenge: browser keystrokes -> trained model
 │   ├── pairs.py                # same-person / different-person pair building
 │   ├── keystroke_data.py       # Aalto sentences -> padded key-timing sequences
 │   └── verifiers/
@@ -105,15 +106,17 @@ adaptive_mfa_project/
 │   ├── evaluate_selector.py    # Stage 6: strategies compared on measured error rates
 │   ├── build_website.py        # bakes the latest results into the website
 │   ├── deploy_website.sh       # rebuilds the website and copies it to the server
+│   ├── serve_typing_api.py     # web API for the live typing challenge
 │   └── summarize_gpu_log.py    # GPU usage summary from an nvidia-smi log
 ├── paper/                      # project report: main.tex (IEEE format), references.bib, figures/, main.pdf
+├── deploy/                     # nginx and systemd configs for the server, deploy/README.md
 ├── website/
 │   ├── template.html           # page source (edit this)
 │   ├── index.html              # built page: open in a browser or serve with GitHub Pages
 │   └── artifact.html           # built page for publishing on claude.ai
 ├── results/
 │   └── dataset_inspection.md   # generated inspection report
-└── tests/                      # 63 tests, all passing
+└── tests/                      # 70 tests, all passing
     ├── test_metrics.py
     ├── test_pairs.py
     ├── test_prepare_data.py    # runs prepare_data.py on tiny fake datasets
@@ -123,7 +126,8 @@ adaptive_mfa_project/
     ├── test_degrade.py         # Stage 3 degradations and scripts
     ├── test_context.py         # Stage 4 classifiers on synthetic sensor data
     ├── test_trust.py           # Stage 5 trust function
-    └── test_selector.py        # Stage 6 selector and evaluation
+    ├── test_selector.py        # Stage 6 selector and evaluation
+    └── test_typing.py          # live typing challenge: features, room logic, HTTP API
 ```
 
 **Set up and run:**
@@ -722,6 +726,27 @@ A single self-contained page (`website/`), built from the result files by `pytho
 - **Method:** the six stages, and the limitations.
 
 **Fix found while building it:** the Stage 6 column "could not reach trust 2.5" mixed two cases. It now reports them separately: *no set at all* reaches 2.5 (paper's method 9.9%, ours 1.0%), and *only a repeat of the previous set* does (paper 7.3%, ours 3.1%).
+
+### Live typing challenge (2026-12-10)
+
+The website's opening section is now interactive. Audience members **enrol** by typing 5 short sentences, **log in as themselves**, then try to **impersonate** someone else in the room. The trained keystroke model (Stage 2, run 3) decides each attempt live, with the measured threshold for 5 enrolled sentences (similarity 0.461, EER 2.79%).
+- **Live meter:** a similarity bar updates while you type.
+- **"This room, live" panel:** owners and impostors let in, next to the rates measured on 2,000 typists, plus a leaderboard of who fooled the model and the closest misses.
+
+**How it works:**
+- **Browser:** records each key's code, press time and release time.
+- **Server:** `src/typing_service.py` turns these into exactly the Aalto features. The definitions were verified on the data: key code ÷ 255; hold = release − press; gap = press − previous release (−hold for the first key); press-latency = hold of the previous key + gap; release-latency = gap + hold.
+- **API:** `scripts/serve_typing_api.py` (Python standard library, no extra packages), behind nginx at `/api/`, as the systemd service `typing-api` (see `deploy/README.md`).
+
+**Privacy:** only 128-number embeddings are kept, never the keys typed. Everything lives in memory and expires after 12 hours. Users can delete their own profile, and the presenter can reset the room.
+
+**Verified:**
+- **Same input as training:** for a real Aalto sentence replayed as browser events, the service computes exactly the same model input as the training pipeline (difference 0.0, embedding similarity 1.0).
+- **Same accuracy:** 100 real Aalto test typists replayed through the live API (5 sentences enrolled, 5 own + 5 impostor logins each) gave owners accepted **95.8%** and impostors accepted **3.8%**, consistent with the offline 97.2% / 2.8%.
+- **Real browser test:** the full flow (enrol → log in → impersonate) works in a browser with real key events.
+- **7 new tests.**
+
+**Finding: the keystroke model ignores which keys are pressed.** The Hugging Face copy of Aalto already stores key codes ÷ 255, and `src/keystroke_data._to_array` divides by 255 again, so the key-code feature is almost constant (~0.001) and the model learned from **timing only**. It still reached EER 4.69% (2.49% with enrolment); TypeNet uses key codes too, so fixing the double scaling and retraining (~26 min on the L4) might improve it. The live challenge reproduces the trained behaviour exactly, so it stays correct either way.
 
 ### Planned stages
 
