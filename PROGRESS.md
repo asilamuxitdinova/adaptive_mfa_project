@@ -11,7 +11,7 @@ Tracks the progress of turning the adaptive MFA approach from the paper below in
 | Step | Description | Status |
 |---|---|---|
 | 1 | Simulation demo of the paper's adaptive selection approach | ✅ Done |
-| 2 | Real ML-based adaptive MFA trained on public datasets | 🚧 In progress: Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.69% single sentence, 2.49% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 complete: motion 98%, babble detectable with a pretrained audio model; Stage 5 complete: learned trust with Youden scaling; the paper's hard rules switch off factors that still work. Stage 6 complete: same convenience as the paper's method, 2.2× fewer impostor acceptances. Website built (live simulator + results) and project paper written ([paper/main.pdf](paper/main.pdf)). ✅ All planned stages done |
+| 2 | Real ML-based adaptive MFA trained on public datasets | ✅ Done. Stage 1 done; Stage 2 keystroke verifier trained (test EER 4.09% single sentence, 2.04% with 10 enrolment sentences); face EER 0.67% on LFW; voice EER 1.38%. **Stage 2 complete**. Stage 3 complete: face usable down to ~30 lux (cliff below 10 lux), voice fine up to ~60 dB except babble noise; Stage 4 complete: motion 98%, babble detectable with a pretrained audio model; Stage 5 complete: learned trust with Youden scaling; the paper's hard rules switch off factors that still work. Stage 6 complete: almost the same convenience as the paper's method (95.1% vs 95.5%), 2.5× fewer impostor acceptances. Website built (live simulator + results) and project paper written ([paper/main.pdf](paper/main.pdf)). ✅ All planned stages done |
 
 ---
 
@@ -187,7 +187,7 @@ Run on the GPU server (Python 3.12 via `uv`, PyTorch 2.15 + CUDA 13.2, NVIDIA L4
 - treats a scene classifier as an **optional extra** (the complete 10-scene TUT 2018 dataset, 15 GB, could be added later on the server).
 - **Compute:** development and small subsets on a laptop (CPU); full evaluations, degradation sweeps and any fine-tuning on a server with an **NVIDIA L4 GPU (24 GB)**. The code will use the GPU automatically when available.
 
-### Stage 2: Keystroke verifier (trained: test EER 4.69%; 2.49% with enrolment)
+### Stage 2: Keystroke verifier (final model, run 5: test EER 4.09%; 2.04% with enrolment)
 
 **Approach**, following TypeNet (Acien et al., *IEEE T-BIOM* 2021), which introduced deep keystroke verification on this Aalto dataset:
 - Each typed sentence becomes a sequence of up to 50 keys; each key has its code and four timings: hold time (`hl`) and three gaps to the next key (`il`, `pl`, `rl`). Timings are standardized with training statistics only.
@@ -281,6 +281,20 @@ The model is small, so the GPU is far from fully used; much larger runs (more ep
 | Max temperature | 79 °C |
 
 Each epoch took ~13 s instead of ~2 s, because there were 8× more participants; memory stayed the same, because batch size did not change. The GPU was still only ~40% busy: the small LSTM and the data handling on the CPU are the limit, not the GPU. This run used about 15× more energy than run 2 to halve the EER.
+
+**Runs 4 and 5 (2026-12-24, key codes corrected):** runs 1-3 divided the key codes by 255 twice, so they learned from timing only. Same data, same 2,000 test participants, trained on an NVIDIA RTX PRO 6000.
+
+| Run | Stopping rule | Epochs (best) | Best validation EER | Test EER | EER, 5 enrolled | EER, 10 enrolled |
+|---|---|---|---|---|---|---|
+| 3 (key codes scaled twice) | patience 15 | 120 (105) | 4.52% | 4.69% | 2.79% | 2.49% |
+| 4 (corrected) | patience 15 | 50 (35) | 4.56% | 5.46% | 3.20% | 2.97% |
+| **5 (corrected, final model)** | **patience 60** | **200 (174)** | **3.52%** | **4.09%** | **2.30%** | **2.04%** |
+
+- **Run 4 stopped too early:** its loss was still falling (2.62, against 2.51 at the end of run 3), and one lucky validation epoch triggered the stopping rule. Run 5 repeated it with more patience; its loss levelled off at about 2.38.
+- **Run 5 is the model in use** (website, trust function, paper). It is the best on both validation and test. Decision threshold with 5 enrolled sentences: 0.447.
+- **We cannot separate the two causes:** the key-code correction and the longer training changed together.
+- Run 4 took 4.0 min and about 7.8 Wh; run 5 took 15.9 min (its GPU usage was not logged).
+- Files: `results/run3_all`, `results/run4_keycodes`, `results/run5_patient`. The enrolment section below describes run 3.
 
 **Enrolment evaluation** (`scripts/evaluate_keystroke_enrolment.py`, run 2026-11-25 with the run 3 model). All the results above compare **one sentence with one sentence**. A real system first records several sentences from the user (enrolment) and compares each new login sentence with all of them. This evaluation measures how the error falls as the user enrols more sentences:
 - Same 2,000 test participants (never seen in training), same trained model (run 3), no retraining.
@@ -620,17 +634,17 @@ Per environment (share of clips called "hurts voice" when that environment was n
 
 | Situation | Face: paper → learned | Voice: paper → learned | Keystroke: paper → learned |
 |---|---|---|---|
-| Office desk (300 lux, 40 dB) | 1.46 → 1.55 | 1.41 → 1.46 | 1.32 → 1.27 |
-| Dim living room (30 lux) | **0.00 → 1.54** | 1.41 → 1.46 | 1.32 → 1.27 |
-| Bedroom at night (5 lux) | 0.00 → 1.29 (EER 8.8%) | 1.41 → 1.46 | 1.32 → 1.27 |
-| Walking along a street (65 dB) | 0.00 → 1.42 (EER 4.7%) | **0.00 → 1.45** | 1.32 → 1.27 |
-| Passenger in a car (70 dB, steady) | 1.46 → 1.55 | **0.00 → 1.43** | 1.32 → 1.27 |
-| Busy cafeteria (62 dB, babble) | 1.46 → 1.55 | **0.00 → 1.44** | 1.32 → 1.27 |
-| Loud restaurant (70 dB, babble) | 1.46 → 1.54 | 0.00 → 1.34 (EER 5.2%) | 1.32 → 1.27 |
+| Office desk (300 lux, 40 dB) | 1.46 → 1.55 | 1.41 → 1.46 | 1.32 → 1.29 |
+| Dim living room (30 lux) | **0.00 → 1.54** | 1.41 → 1.46 | 1.32 → 1.29 |
+| Bedroom at night (5 lux) | 0.00 → 1.29 (EER 8.8%) | 1.41 → 1.46 | 1.32 → 1.29 |
+| Walking along a street (65 dB) | 0.00 → 1.42 (EER 4.7%) | **0.00 → 1.45** | 1.32 → 1.29 |
+| Passenger in a car (70 dB, steady) | 1.46 → 1.55 | **0.00 → 1.43** | 1.32 → 1.29 |
+| Busy cafeteria (62 dB, babble) | 1.46 → 1.55 | **0.00 → 1.44** | 1.32 → 1.29 |
+| Loud restaurant (70 dB, babble) | 1.46 → 1.54 | 0.00 → 1.34 (EER 5.2%) | 1.32 → 1.29 |
 
 - The paper's rules zero out face in a dim room (30 lux) and voice in a car or at 62 dB, although Stage 3 showed both still work well (EER ≤ 2.2%).
 - **Where conditions really are bad,** the learned trust drops in proportion to the measured error rather than to zero: night-time face, walking face, and restaurant voice.
-- **Keystroke** is slightly lower than the paper (our measured 2.8% with 5 enrolled sentences vs the paper's 1.8%). It rises with more enrolment (5.1% EER with 1 sentence, 2.5% with 10).
+- **Keystroke** is slightly lower than the paper (our measured 2.3% with 5 enrolled sentences vs the paper's 1.8%). It rises with more enrolment (4.1% EER with 1 sentence, 2.0% with 10).
 
 **Finding 3: the babble score helps a little in predicting voice EER.** Leave-one-environment-out: predict a whole unseen environment's voice EER curve (6 noise levels) from its level and AudioSet scores. Mean absolute error in percentage points:
 
@@ -675,29 +689,29 @@ Per environment (share of clips called "hurts voice" when that environment was n
   - zero-effort impostor gets in = ∏ EER (each verifier at its EER threshold, factors independent)
 - **Our method cannot cheat on voice:** it only sees the noise level + AudioSet babble score and predicts voice EER with the Stage 5 model, while the outcome uses Stage 3's actual measurement for that environment.
 
-**Results** (2026-12-01, CPU, 12 s; seeds 0–3 give the same picture within ±0.05 points):
+**Results** (recalculated 2026-12-24 with the final keystroke model; seeds 0–3 change genuine acceptance of ours and the paper's method by at most 0.05 points):
 
 | Strategy | Genuine user gets in | Impostor gets in | Factors per login | Used a failing factor (EER ≥ 20%) | Same set twice in a row | No set reaches trust 2.5 | Only a repeat reaches 2.5 |
 |---|---|---|---|---|---|---|---|
-| **Ours: learned trust + 5% guard** | **95.13%** | **0.0134%** | 2.58 | **0.0%** | 3.2% | 1.0% | 3.1% |
-| Learned trust, no guard | 93.78% | 0.0106% | 2.67 | 1.6% | 0.3% | 0.0% | 0.3% |
-| Paper's method (Table II + hard rules) | 95.12% | 0.0295% | 2.38 | 0.0% | 11.2% | **9.9%** | 7.3% |
-| Optimal (static) | 93.35% | 0.0130% | 2.75 | 2.2% | **48.7%** | n/a | n/a |
-| Random | 94.47% | 0.0747% | 2.00 | 3.0% | 14.3% | n/a | n/a |
+| **Ours: learned trust + 5% guard** | 95.08% | 0.0102% | 2.63 | 0.0% | 1.1% | 0.1% | 1.1% |
+| Learned trust, no guard | 94.04% | 0.0098% | 2.67 | 1.6% | 0.3% | 0.0% | 0.3% |
+| Paper's method (Table II + hard rules) | 95.53% | 0.0249% | 2.38 | 0.0% | 11.2% | 9.9% | 7.3% |
+| Optimal (static) | 93.61% | 0.0129% | 2.75 | 2.2% | 48.7% | n/a | n/a |
+| Random | 94.78% | 0.0666% | 2.00 | 2.9% | 13.9% | n/a | n/a |
 
 Genuine user gets in / impostor gets in, by situation:
 
 | Strategy | Good conditions | Dim (10–100 lux) | Dark (< 10 lux) | Loud (≥ 65 dB) | Walking |
 |---|---|---|---|---|---|
-| **Ours** | 96.0% / 0.010% | 95.1% / 0.012% | 94.8% / 0.031% | 94.7% / 0.023% | 92.7% / 0.010% |
-| Paper's method | 95.5% / 0.013% | 94.8% / 0.038% | 94.8% / 0.039% | 95.1% / 0.044% | 94.8% / **0.065%** |
-| Random | 96.4% / 0.031% | 95.7% / 0.047% | 87.0% / **0.251%** | 93.8% / 0.095% | 92.9% / 0.112% |
+| **Ours** | 96.0% / 0.009% | 95.1% / 0.010% | 94.7% / 0.017% | 94.6% / 0.013% | 92.7% / 0.004% |
+| Paper's method | 95.8% / 0.011% | 95.3% / 0.032% | 95.2% / 0.033% | 95.6% / 0.036% | 95.4% / 0.053% |
+| Random | 96.7% / 0.027% | 96.0% / 0.041% | 87.4% / 0.226% | 94.2% / 0.084% | 93.2% / 0.102% |
 
-- **Same convenience, 2.2× more secure than the paper's method.** Genuine users get in equally often (95.13% vs 95.12%), but impostors get in 2.2× less often (0.013% vs 0.030%).
-- **The paper's method often cannot meet its own trust requirement:** in **9.9%** of logins its hard rules exclude so many factors that *no* set reaches trust 2.5, and it must fall back to a weaker set (ours: 1.0%). In another 7.3%, only the previous set would reach it, so it has to repeat itself (ours: 3.1%). This is where its security gap comes from. When walking, it lets impostors in 6× more often than ours (0.065% vs 0.010%): it switches off face and voice entirely, while we keep them with a lower, measured trust.
-- **The guard matters:** without it, learned trust still picks a badly degraded factor 1.6% of the time (face in the dark), so genuine users get in only 93.8%; in the dark, 88.6%. With the guard, 94.8%. So the learned trust decides *how much* a factor counts, and the guard decides *whether it can be used at all*.
-- **Less predictable:** ours repeats the same set only 3.2% of the time (paper 11.2%, static 48.7%), which makes it harder for an attacker to prepare for the next check.
-- **Cost:** ours uses slightly more factors per login (2.58 vs 2.38), because it actually reaches the required trust instead of falling back.
+- **Almost the same convenience, 2.5× fewer impostors than the paper's method.** Genuine users get in slightly less often (95.1% vs 95.5%), and impostors get in 2.5× less often (0.010% vs 0.025%).
+- **The paper's method often cannot meet its own trust requirement:** in **9.9%** of logins its hard rules exclude so many factors that *no* set reaches trust 2.5, and it must fall back to a weaker set (ours: 0.1%). In another 7.3%, only the previous set would reach it, so it has to repeat itself (ours: 1.1%). This is where its security gap comes from. When walking, it lets impostors in 13× more often than ours (0.053% vs 0.004%): it switches off face and voice entirely, while we keep them with a lower, measured trust.
+- **The guard matters:** without it, learned trust still picks a badly degraded factor 1.6% of the time (face in the dark), so genuine users get in only 94.0%; in the dark, 88.7%. With the guard, 94.7%. So the learned trust decides *how much* a factor counts, and the guard decides *whether it can be used at all*.
+- **Less predictable:** ours repeats the same set only 1.1% of the time (paper 11.2%, static 48.7%), which makes it harder for an attacker to prepare for the next check.
+- **Cost:** ours uses slightly more factors per login (2.63 vs 2.38), because it actually reaches the required trust instead of falling back.
 - **The demo's 8 scenarios** with measured numbers are in `results/selector_results.md`. For example, in the "dark room" (50 lux), the paper skips face, but ours uses it (EER 0.8%). When walking outside, the paper's set stays below trust 2.5, while ours reaches it with face + voice + fingerprint.
 
 **Limitations to state:**
@@ -733,7 +747,7 @@ A single self-contained page (`website/`), built from the result files by `pytho
 
 ### Live typing challenge (2026-12-10)
 
-The website's opening section is now interactive. Audience members **enrol** by typing 5 short sentences, **log in as themselves**, then try to **impersonate** someone else in the room. The trained keystroke model (Stage 2, run 3) decides each attempt live, with the measured threshold for 5 enrolled sentences (similarity 0.461, EER 2.79%).
+The website's opening section is now interactive. Audience members **enrol** by typing 5 short sentences, **log in as themselves**, then try to **impersonate** someone else in the room. The trained keystroke model (Stage 2, run 5 since 2026-12-24) decides each attempt live, with the measured threshold for 5 enrolled sentences (similarity 0.447, EER 2.30%).
 - **Live meter:** a similarity bar updates while you type.
 - **"This room, live" panel:** owners and impostors let in, next to the rates measured on 2,000 typists, plus a leaderboard of who fooled the model and the closest misses.
 
@@ -750,7 +764,7 @@ The website's opening section is now interactive. Audience members **enrol** by 
 - **Real browser test:** the full flow (enrol → log in → impersonate) works in a browser with real key events.
 - **7 new tests.**
 
-**Finding: the keystroke model ignores which keys are pressed.** The Hugging Face copy of Aalto already stores key codes ÷ 255, and `src/keystroke_data._to_array` divides by 255 again, so the key-code feature is almost constant (~0.001) and the model learned from **timing only**. It still reached EER 4.69% (2.49% with enrolment); TypeNet uses key codes too, so fixing the double scaling and retraining (~26 min on the L4) might improve it. The live challenge reproduces the trained behaviour exactly, so it stays correct either way.
+**Finding (fixed on 2026-12-24, see runs 4 and 5): the keystroke model of runs 1-3 ignores which keys are pressed.** The Hugging Face copy of Aalto already stores key codes ÷ 255, and `src/keystroke_data._to_array` divides by 255 again, so the key-code feature is almost constant (~0.001) and the model learned from **timing only**. It still reached EER 4.69% (2.49% with enrolment); TypeNet uses key codes too, so fixing the double scaling and retraining (~26 min on the L4) might improve it. The live challenge reproduces the trained behaviour exactly, so it stays correct either way.
 
 ### Website v2: Vue front end + Go back end (2026-12-10)
 
@@ -793,19 +807,19 @@ The website was rebuilt as a **Vue 3** app (`web/`, built with Vite) served by a
   - [x] Check the generated pairs and `data/MANIFEST.json` on the server
   - [x] Found that the TAU copy has only 4 of 10 scenes; replaced it with DEMAND
   - [x] Download DEMAND on the server (`--only noise`): 17 environments, 1,275 clips, 901 train / 374 test ✅
-  - [ ] Delete the unused TAU files on the server (`data/raw/scenes`, `data/pairs/scenes_*.csv`)
-  - [ ] Request access to the gated datasets (full VoxCeleb), only if needed later
+  - [x] Unused TAU files removed with the old server's raw data
+  - [x] Gated datasets (full VoxCeleb): not needed
 - [x] **Stage 2: Per-factor verifiers.** ✅ Measure real **EER, FAR and FRR** for each factor. Face and voice use pretrained models (evaluation only); keystroke is the only model trained here.
   - [x] Keystroke verifier code: data loader, baseline, TypeNet-style LSTM, training and evaluation scripts, tested on synthetic typists (see below)
-  - [x] Train the keystroke model on the server and evaluate it on the test participants: **EER 4.69%** (run 3; run 2: 9.94%, run 1: 22.07%), baseline 26.52%
+  - [x] Train the keystroke model on the server and evaluate it on the test participants: **EER 4.09%** (run 5; run 4: 5.46%, run 3: 4.69%, run 2: 9.94%, run 1: 22.07%), baseline 26.52%
   - [x] Keystroke: more epochs + all ~78,000 participants (run 3)
-  - [x] Keystroke enrolment evaluation: **EER 2.49% with 10 enrolment sentences** (2.79% with 5, 5.12% with 1)
+  - [x] Keystroke enrolment evaluation: **EER 2.04% with 10 enrolment sentences** (2.30% with 5, 4.10% with 1)
   - [x] Face verifier on LFW (pretrained FaceNet, evaluation only): **EER 0.67%, LFW accuracy 99.33%** (run 2, central face selection; run 1 with the largest face: 5.60%)
   - [x] Voice verifier on mini VoxCeleb: **EER 1.38%** (WeSpeaker, never heard these speakers); ECAPA 1.31%; baseline 35.95%
 - [x] **Stage 3: Degradation curves.** ✅ Re-evaluate each verifier under simulated conditions (darkened or blurred faces, voice mixed with real DEMAND noise such as cafeteria, street or metro at increasing levels) to learn **how EER changes with light, noise and motion**. This is the learned replacement for the paper's T-matrix.
 - [x] **Stage 4: Context sensing.** ✅ Motion 98% on unseen users (a simple rule: 97.6%); noise type 66.5% on unseen environments with a pretrained AudioSet model (run 1: chance). Babble score + noise level go into Stage 5. Train a human-activity classifier (walking vs still) on the motion data. Light (lux) and noise level (dB) are measured directly from the device's sensors, so no model is needed for them. A scene classifier is optional.
 - [x] **Stage 5: Learned trust function.** ✅ Convert measured accuracy into trust values per factor and per context, replacing the hard-coded Table II.
-- [x] **Stage 6: Adaptive selector.** ✅ Same convenience as the paper's method (95.1%), 2.2× fewer impostor acceptances; no set reaches the required trust in 1.0% of logins (paper: 9.9%). Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
+- [x] **Stage 6: Adaptive selector.** ✅ Almost the same convenience as the paper's method (95.1% vs 95.5%), 2.5× fewer impostor acceptances; no set reaches the required trust in 0.1% of logins (paper: 9.9%). Plug the learned trust function into the selector from Step 1 (same two objectives). Later: try a contextual-bandit model that learns from login outcomes.
 - [x] **Stage 7: Evaluation and presentation.** ✅ Strategy comparison (Stage 6), website, and the project paper ([paper/main.pdf](paper/main.pdf), IEEE conference format, 7 pages).
 
 ### Datasets: inspection results (2026-11-17)

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-01",
+  "date": "2026-12-24",
   "sessions": 2000,
   "triggers": 16000,
   "strategies": {
@@ -11,215 +11,215 @@
   },
   "summary": {
     "learned_guarded": {
-      "genuine_pass": 0.9512682082513512,
-      "impostor_accept": 0.0001343083348281479,
-      "mean_factors": 2.5824375,
+      "genuine_pass": 0.9507804987073802,
+      "impostor_accept": 0.00010152733322496435,
+      "mean_factors": 2.6321875,
       "failing_factor_rate": 0.0,
-      "repeat_rate": 0.0320625,
-      "mean_true_trust": 3.5886068668083437,
-      "insufficient_rate": 0.0406875,
-      "no_set_rate": 0.0099375,
-      "repeat_only_rate": 0.03075,
+      "repeat_rate": 0.01075,
+      "mean_true_trust": 3.62035841725008,
+      "insufficient_rate": 0.01225,
+      "no_set_rate": 0.0015,
+      "repeat_only_rate": 0.01075,
       "by_situation": {
         "dark (< 10 lux)": {
-          "genuine": 0.9482516626367822,
-          "impostor": 0.00031042522538709047,
-          "size": 2.501468736886278,
+          "genuine": 0.9470583578965179,
+          "impostor": 0.00016811536127777857,
+          "size": 2.5887536718422157,
           "n": 2383
         },
         "loud (>= 65 dB)": {
-          "genuine": 0.9465791602885456,
-          "impostor": 0.00022740723739016674,
-          "size": 2.5631650750341066,
+          "genuine": 0.9459227264070048,
+          "impostor": 0.00013061176557114133,
+          "size": 2.6218281036834923,
           "n": 3665
         },
         "walking": {
-          "genuine": 0.9269710852178354,
-          "impostor": 0.00010338105329203744,
-          "size": 2.86392629340893,
+          "genuine": 0.9265158692839228,
+          "impostor": 4.002160628765963e-05,
+          "size": 2.939404677533664,
           "n": 2822
         },
         "dim (10-100 lux)": {
-          "genuine": 0.9508278844101241,
-          "impostor": 0.00011619977202077335,
-          "size": 2.60558771709036,
+          "genuine": 0.9506065289250814,
+          "impostor": 0.00010021538500154395,
+          "size": 2.6488799395922475,
           "n": 3973
         },
         "good conditions": {
-          "genuine": 0.960247389201017,
-          "impostor": 0.0001013097174520225,
-          "size": 2.52001953125,
+          "genuine": 0.9597487270135788,
+          "impostor": 9.237812242167993e-05,
+          "size": 2.5598958333333335,
           "n": 6144
         }
       }
     },
     "learned_adaptive": {
-      "genuine_pass": 0.9377530761169209,
-      "impostor_accept": 0.00010551583810571449,
-      "mean_factors": 2.6706875,
-      "failing_factor_rate": 0.0156875,
+      "genuine_pass": 0.9404371790293075,
+      "impostor_accept": 9.784743309301e-05,
+      "mean_factors": 2.6696875,
+      "failing_factor_rate": 0.0160625,
       "repeat_rate": 0.002875,
-      "mean_true_trust": 3.637509865360924,
+      "mean_true_trust": 3.638626475571945,
       "insufficient_rate": 0.002875,
       "no_set_rate": 0.0,
       "repeat_only_rate": 0.002875,
       "by_situation": {
         "dark (< 10 lux)": {
-          "genuine": 0.8856263337874333,
-          "impostor": 0.00014806355176964097,
-          "size": 2.7973143096936632,
+          "genuine": 0.8872988383511723,
+          "impostor": 0.00012423865071989825,
+          "size": 2.8065463701216955,
           "n": 2383
         },
         "loud (>= 65 dB)": {
-          "genuine": 0.9286333282610629,
-          "impostor": 0.0001390025611022598,
-          "size": 2.6780354706684855,
+          "genuine": 0.9316147597751315,
+          "impostor": 0.00012690568080054755,
+          "size": 2.6774897680763985,
           "n": 3665
         },
         "walking": {
-          "genuine": 0.9123095312411011,
-          "impostor": 2.5494198643824737e-05,
-          "size": 2.991849751948972,
+          "genuine": 0.9143963711392439,
+          "impostor": 2.371006572360493e-05,
+          "size": 2.9932671863926292,
           "n": 2822
         },
         "dim (10-100 lux)": {
-          "genuine": 0.9451633509461729,
-          "impostor": 0.00010570542499418753,
-          "size": 2.665492071482507,
+          "genuine": 0.9482058002212884,
+          "impostor": 0.00010225080046633339,
+          "size": 2.6571860055373775,
           "n": 3973
         },
         "good conditions": {
-          "genuine": 0.9566031268350811,
-          "impostor": 0.00010141820191523857,
-          "size": 2.5634765625,
+          "genuine": 0.9594112996216769,
+          "impostor": 9.541833959958391e-05,
+          "size": 2.5602213541666665,
           "n": 6144
         }
       }
     },
     "paper_adaptive": {
-      "genuine_pass": 0.9511902162170115,
-      "impostor_accept": 0.00029547386475221394,
-      "mean_factors": 2.38175,
+      "genuine_pass": 0.9553421031996702,
+      "impostor_accept": 0.00024930448825029935,
+      "mean_factors": 2.382625,
       "failing_factor_rate": 0.0,
-      "repeat_rate": 0.112,
-      "mean_true_trust": 3.3405205539071052,
-      "insufficient_rate": 0.1721875,
+      "repeat_rate": 0.1115625,
+      "mean_true_trust": 3.348211740079767,
+      "insufficient_rate": 0.172,
       "no_set_rate": 0.0994375,
-      "repeat_only_rate": 0.07275,
+      "repeat_only_rate": 0.0725625,
       "by_situation": {
         "dark (< 10 lux)": {
-          "genuine": 0.9478250204513773,
-          "impostor": 0.0003860693369219714,
-          "size": 2.298783046579941,
+          "genuine": 0.9524586945662041,
+          "impostor": 0.00032660310262829146,
+          "size": 2.298363407469576,
           "n": 2383
         },
         "loud (>= 65 dB)": {
-          "genuine": 0.9507489642961386,
-          "impostor": 0.00044216191530950446,
+          "genuine": 0.9558517793030842,
+          "impostor": 0.00036383212555783065,
           "size": 2.1939972714870395,
           "n": 3665
         },
         "walking": {
-          "genuine": 0.9481352062367115,
-          "impostor": 0.0006503019135364991,
+          "genuine": 0.9540480581148122,
+          "impostor": 0.0005296314670446491,
           "size": 2.0,
           "n": 2822
         },
         "dim (10-100 lux)": {
-          "genuine": 0.9477651157587277,
-          "impostor": 0.0003769310225632214,
-          "size": 2.3113516234583438,
+          "genuine": 0.9525204449091135,
+          "impostor": 0.0003154322386453388,
+          "size": 2.3121067203624466,
           "n": 3973
         },
         "good conditions": {
-          "genuine": 0.9550406999807582,
-          "impostor": 0.00012664261619423076,
-          "size": 2.5611979166666665,
+          "genuine": 0.9580597248166907,
+          "impostor": 0.00011345794175361159,
+          "size": 2.5631510416666665,
           "n": 6144
         }
       }
     },
     "optimal": {
-      "genuine_pass": 0.9334603448247174,
-      "impostor_accept": 0.00013003111015027195,
+      "genuine_pass": 0.9361043788222174,
+      "impostor_accept": 0.00012902748765027195,
       "mean_factors": 2.7535,
       "failing_factor_rate": 0.022125,
       "repeat_rate": 0.4865625,
-      "mean_true_trust": 3.6802547840023254,
+      "mean_true_trust": 3.680293324821205,
       "insufficient_rate": null,
       "no_set_rate": null,
       "repeat_only_rate": null,
       "by_situation": {
         "dark (< 10 lux)": {
-          "genuine": 0.8766937011531715,
-          "impostor": 0.0004311225103488597,
+          "genuine": 0.8793088975836343,
+          "impostor": 0.0004301153515950432,
           "size": 2.760805707091901,
           "n": 2383
         },
         "loud (>= 65 dB)": {
-          "genuine": 0.9219495816450927,
-          "impostor": 0.00018926391148575017,
+          "genuine": 0.9245108644769755,
+          "impostor": 0.00018753280687707223,
           "size": 2.748431105047749,
           "n": 3665
         },
         "walking": {
-          "genuine": 0.9125366804143605,
-          "impostor": 1.8496245366772792e-05,
+          "genuine": 0.9155909163360596,
+          "impostor": 1.7345662996724647e-05,
           "size": 3.0,
           "n": 2822
         },
         "dim (10-100 lux)": {
-          "genuine": 0.9427449911748945,
-          "impostor": 8.075924364408504e-05,
+          "genuine": 0.9453411003003419,
+          "impostor": 7.978838193675597e-05,
           "size": 2.755852001006796,
           "n": 3973
         },
         "good conditions": {
-          "genuine": 0.9512462063729977,
-          "impostor": 7.257024914698216e-05,
+          "genuine": 0.9538503619416488,
+          "impostor": 7.180156761860571e-05,
           "size": 2.6979166666666665,
           "n": 6144
         }
       }
     },
     "random": {
-      "genuine_pass": 0.94474058986063,
-      "impostor_accept": 0.0007472048983535871,
+      "genuine_pass": 0.9477987884385896,
+      "impostor_accept": 0.0006662075399086523,
       "mean_factors": 2.0,
-      "failing_factor_rate": 0.0296875,
-      "repeat_rate": 0.14325,
-      "mean_true_trust": 2.9592162552718584,
+      "failing_factor_rate": 0.0288125,
+      "repeat_rate": 0.139,
+      "mean_true_trust": 2.9678163176247487,
       "insufficient_rate": null,
       "no_set_rate": null,
       "repeat_only_rate": null,
       "by_situation": {
         "dark (< 10 lux)": {
-          "genuine": 0.869497420012807,
-          "impostor": 0.002514059584167869,
+          "genuine": 0.8739489771586,
+          "impostor": 0.002264318179085017,
           "size": 2.0,
           "n": 2383
         },
         "loud (>= 65 dB)": {
-          "genuine": 0.9381349446321793,
-          "impostor": 0.0009453660245485897,
+          "genuine": 0.9418639380201531,
+          "impostor": 0.0008380388082575737,
           "size": 2.0,
           "n": 3665
         },
         "walking": {
-          "genuine": 0.9289227731089198,
-          "impostor": 0.001118376546264556,
+          "genuine": 0.9323168698004186,
+          "impostor": 0.001016694451572593,
           "size": 2.0,
           "n": 2822
         },
         "dim (10-100 lux)": {
-          "genuine": 0.9566828430439758,
-          "impostor": 0.00046899411212609257,
+          "genuine": 0.9595542960707012,
+          "impostor": 0.0004103423741550397,
           "size": 2.0,
           "n": 3973
         },
         "good conditions": {
-          "genuine": 0.9637423419440779,
-          "impostor": 0.0003057098026041012,
+          "genuine": 0.9666827225281494,
+          "impostor": 0.00026541542031966375,
           "size": 2.0,
           "n": 6144
         }
@@ -280,10 +280,10 @@
           "Fingerprint"
         ],
         "reached_required": true,
-        "genuine": 0.9526579999999999,
-        "impostor": 0.0005580000000000003,
+        "genuine": 0.95746,
+        "impostor": 0.00046000000000000023,
         "eers": {
-          "Keystroke": 0.02790000000000002,
+          "Keystroke": 0.02300000000000001,
           "Fingerprint": 0.02
         }
       },
@@ -293,10 +293,10 @@
           "Fingerprint"
         ],
         "reached_required": true,
-        "genuine": 0.9526579999999999,
-        "impostor": 0.0005580000000000003,
+        "genuine": 0.95746,
+        "impostor": 0.00046000000000000023,
         "eers": {
-          "Keystroke": 0.02790000000000002,
+          "Keystroke": 0.02300000000000001,
           "Fingerprint": 0.02
         }
       }
@@ -355,11 +355,11 @@
           "Fingerprint"
         ],
         "reached_required": true,
-        "genuine": 0.9463069466666666,
-        "impostor": 3.720000000000015e-06,
+        "genuine": 0.9510769333333332,
+        "impostor": 3.0666666666666782e-06,
         "eers": {
           "Face": 0.006666666666666689,
-          "Keystroke": 0.02790000000000002,
+          "Keystroke": 0.02300000000000001,
           "Fingerprint": 0.02
         }
       },
@@ -370,11 +370,11 @@
           "Fingerprint"
         ],
         "reached_required": true,
-        "genuine": 0.9463069466666666,
-        "impostor": 3.720000000000015e-06,
+        "genuine": 0.9510769333333332,
+        "impostor": 3.0666666666666782e-06,
         "eers": {
           "Face": 0.006666666666666689,
-          "Keystroke": 0.02790000000000002,
+          "Keystroke": 0.02300000000000001,
           "Fingerprint": 0.02
         }
       }
@@ -410,10 +410,10 @@
           "Fingerprint"
         ],
         "reached_required": false,
-        "genuine": 0.9526579999999999,
-        "impostor": 0.0005580000000000003,
+        "genuine": 0.95746,
+        "impostor": 0.00046000000000000023,
         "eers": {
-          "Keystroke": 0.02790000000000002,
+          "Keystroke": 0.02300000000000001,
           "Fingerprint": 0.02
         }
       }
@@ -435,11 +435,11 @@
           "Fingerprint"
         ],
         "reached_required": true,
-        "genuine": 0.9283487958620689,
-        "impostor": 1.4238620689655177e-05,
+        "genuine": 0.9330282620689655,
+        "impostor": 1.173793103448276e-05,
         "eers": {
           "Voice": 0.025517241379310336,
-          "Keystroke": 0.02790000000000002,
+          "Keystroke": 0.02300000000000001,
           "Fingerprint": 0.02
         }
       },
@@ -449,10 +449,10 @@
           "Fingerprint"
         ],
         "reached_required": false,
-        "genuine": 0.9526579999999999,
-        "impostor": 0.0005580000000000003,
+        "genuine": 0.95746,
+        "impostor": 0.00046000000000000023,
         "eers": {
-          "Keystroke": 0.02790000000000002,
+          "Keystroke": 0.02300000000000001,
           "Fingerprint": 0.02
         }
       }
@@ -474,11 +474,11 @@
           "Fingerprint"
         ],
         "reached_required": true,
-        "genuine": 0.9406512549565639,
-        "impostor": 7.032706106742695e-06,
+        "genuine": 0.9453927333531149,
+        "impostor": 5.797571342476055e-06,
         "eers": {
           "Face": 0.012603415961904462,
-          "Keystroke": 0.02790000000000002,
+          "Keystroke": 0.02300000000000001,
           "Fingerprint": 0.02
         }
       },
@@ -489,11 +489,11 @@
           "Fingerprint"
         ],
         "reached_required": true,
-        "genuine": 0.9395178896551724,
-        "impostor": 7.696551724137944e-06,
+        "genuine": 0.9442536551724137,
+        "impostor": 6.344827586206906e-06,
         "eers": {
           "Voice": 0.013793103448275876,
-          "Keystroke": 0.02790000000000002,
+          "Keystroke": 0.02300000000000001,
           "Fingerprint": 0.02
         }
       }

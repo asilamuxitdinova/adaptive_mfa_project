@@ -2,7 +2,7 @@
 PORT  ?= 8001
 PY    := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 MODEL := models/keystroke_typenet.json
-RUN   ?= run4_keycodes
+RUN   ?= run6
 WEB_SRC := $(shell find web/src web/index.html web/vite.config.js web/package.json -type f)
 GO_SRC  := $(wildcard server/*.go server/go.mod)
 PY_TESTS := $(patsubst tests/%.py,py-%,$(wildcard tests/test_*.py))
@@ -64,7 +64,7 @@ train-keystroke: check-gpu ## Train and evaluate the typing model as a new run (
 	mkdir -p results/$(RUN)
 	@nvidia-smi --query-gpu=timestamp,name,utilization.gpu,utilization.memory,memory.used,memory.total,power.draw,temperature.gpu --format=csv -l 5 > results/$(RUN)/keystroke_gpu_log.csv & log=$$!; \
 	trap "kill $$log 2>/dev/null" EXIT INT TERM; \
-	$(PY) scripts/train_keystroke.py --all-participants --epochs 200 --patience 15 \
+	$(PY) scripts/train_keystroke.py --all-participants --epochs 200 --patience 60 \
 	  --out models/keystroke_typenet_$(RUN).pt --log results/$(RUN)/keystroke_training_log.csv
 	-$(PY) scripts/summarize_gpu_log.py results/$(RUN)/keystroke_gpu_log.csv --training-log results/$(RUN)/keystroke_training_log.csv --out results/$(RUN)/keystroke_gpu_summary.md
 	$(PY) scripts/evaluate_keystroke.py --model models/keystroke_typenet_$(RUN).pt --results results/$(RUN)

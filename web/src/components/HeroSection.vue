@@ -69,7 +69,7 @@ const orbits = [
     <div class="wrap stats">
       <div class="stat">
         <span class="big num">{{ shown.genuine.toFixed(1) }}%</span>
-        <p>of real users get in, exactly as often as with the paper's method</p>
+        <p>of real users get in, close to the {{ s ? (100 * s.paper_adaptive.genuine_pass).toFixed(1) : '…' }}% of the paper's method</p>
       </div>
       <div class="stat accent">
         <span class="big num">{{ shown.ratio.toFixed(1) }}×</span>

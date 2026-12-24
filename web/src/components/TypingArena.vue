@@ -221,8 +221,8 @@ const initials = (n) => n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toU
           <div class="card roomcard">
             <div class="row end"><h3>This room, live</h3><span class="hint">{{ room?.profiles.length ?? 0 }} enrolled</span></div>
             <div class="rates">
-              <div class="rate ours"><span class="num">{{ rates.gen ?? '–' }}<small v-if="rates.gen !== null">%</small></span><p>real owners let in<br /><span class="hint">{{ room?.genuine.accepted ?? 0 }} of {{ room?.genuine.attempts ?? 0 }} · lab: 97%</span></p></div>
-              <div class="rate bad"><span class="num">{{ rates.imp ?? '–' }}<small v-if="rates.imp !== null">%</small></span><p>impostors let in<br /><span class="hint">{{ room?.impostor.accepted ?? 0 }} of {{ room?.impostor.attempts ?? 0 }} · lab: 3%</span></p></div>
+              <div class="rate ours"><span class="num">{{ rates.gen ?? '–' }}<small v-if="rates.gen !== null">%</small></span><p>real owners let in<br /><span class="hint">{{ room?.genuine.accepted ?? 0 }} of {{ room?.genuine.attempts ?? 0 }} · lab: 98%</span></p></div>
+              <div class="rate bad"><span class="num">{{ rates.imp ?? '–' }}<small v-if="rates.imp !== null">%</small></span><p>impostors let in<br /><span class="hint">{{ room?.impostor.accepted ?? 0 }} of {{ room?.impostor.attempts ?? 0 }} · lab: 2%</span></p></div>
             </div>
             <h4>Fooled the model 🏆</h4>
             <ol class="board">

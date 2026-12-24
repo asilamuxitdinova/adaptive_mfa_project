@@ -12,7 +12,7 @@ const LIMITS = [
   "No public data exists for devices and networks, so those preferences, and fingerprint accuracy, stay as the paper assumed.",
   "Darkness is simulated with a camera noise model, so the lux scale is approximate; the shape of the curve is the robust part.",
   "The voice test has 10 speakers and 17 noise places; the harmful-noise detector is right about two times in three on new places.",
-  "Our typing model learned from timing only: key codes were scaled down twice by mistake. It still reaches 2.49% error.",
+  "Our typing model improved from 2.49% to 2.04% error after we fixed a key-code bug and trained longer. Both changed together, so we cannot say how much each one helped.",
 ];
 </script>
 

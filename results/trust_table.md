@@ -1,17 +1,17 @@
 # Learned trust function (Stage 5)
 
-Generated 2026-12-01 by `scripts/fit_trust.py`. Learned trust = the paper's device/network preference x (1 - 2 x EER measured in this situation), i.e. Youden's index, which is 0 for a coin-flip verifier. Phone on Wi-Fi; keystroke with 5 enrolled sentences. Paper = Table II value, or 0 where its hard rules (100-1000 lux, <= 60 dB, user still) exclude the factor.
+Generated 2026-12-24 by `scripts/fit_trust.py`. Learned trust = the paper's device/network preference x (1 - 2 x EER measured in this situation), i.e. Youden's index, which is 0 for a coin-flip verifier. Phone on Wi-Fi; keystroke with 5 enrolled sentences. Paper = Table II value, or 0 where its hard rules (100-1000 lux, <= 60 dB, user still) exclude the factor.
 
 | Situation | Face: paper | Face: learned (EER) | Voice: paper | Voice: learned (EER) | Keystroke: paper | Keystroke: learned (EER) |
 |---|---|---|---|---|---|---|
-| Office desk (300 lux, 40 dB, babble 0.03) | 1.46 | 1.55 (0.7%) | 1.41 | 1.46 (1.4%) | 1.32 | 1.27 (2.8%) |
-| Dim living room (30 lux, 40 dB, babble 0.05) | 0.00 | 1.54 (0.9%) | 1.41 | 1.46 (1.4%) | 1.32 | 1.27 (2.8%) |
-| Bedroom at night (lamp off) (5 lux, 30 dB, babble 0.03) | 0.00 | 1.29 (8.8%) | 1.41 | 1.46 (1.4%) | 1.32 | 1.27 (2.8%) |
-| Walking along a street (1000 lux, 65 dB, babble 0.09, walking) | 0.00 | 1.42 (4.7%) | 0.00 | 1.45 (1.7%) | 1.32 | 1.27 (2.8%) |
-| Passenger in a car (200 lux, 70 dB, babble 0.03) | 1.46 | 1.55 (0.7%) | 0.00 | 1.43 (2.2%) | 1.32 | 1.27 (2.8%) |
-| Busy cafeteria (300 lux, 62 dB, babble 0.57) | 1.46 | 1.55 (0.7%) | 0.00 | 1.44 (1.9%) | 1.32 | 1.27 (2.8%) |
-| Loud restaurant (150 lux, 70 dB, babble 0.54) | 1.46 | 1.54 (0.7%) | 0.00 | 1.34 (5.2%) | 1.32 | 1.27 (2.8%) |
-| Quiet park (1000 lux, 55 dB, babble 0.27) | 1.46 | 1.54 (0.7%) | 1.41 | 1.46 (1.4%) | 1.32 | 1.27 (2.8%) |
+| Office desk (300 lux, 40 dB, babble 0.03) | 1.46 | 1.55 (0.7%) | 1.41 | 1.46 (1.4%) | 1.32 | 1.29 (2.3%) |
+| Dim living room (30 lux, 40 dB, babble 0.05) | 0.00 | 1.54 (0.9%) | 1.41 | 1.46 (1.4%) | 1.32 | 1.29 (2.3%) |
+| Bedroom at night (lamp off) (5 lux, 30 dB, babble 0.03) | 0.00 | 1.29 (8.8%) | 1.41 | 1.46 (1.4%) | 1.32 | 1.29 (2.3%) |
+| Walking along a street (1000 lux, 65 dB, babble 0.09, walking) | 0.00 | 1.42 (4.7%) | 0.00 | 1.45 (1.7%) | 1.32 | 1.29 (2.3%) |
+| Passenger in a car (200 lux, 70 dB, babble 0.03) | 1.46 | 1.55 (0.7%) | 0.00 | 1.43 (2.2%) | 1.32 | 1.29 (2.3%) |
+| Busy cafeteria (300 lux, 62 dB, babble 0.57) | 1.46 | 1.55 (0.7%) | 0.00 | 1.44 (1.9%) | 1.32 | 1.29 (2.3%) |
+| Loud restaurant (150 lux, 70 dB, babble 0.54) | 1.46 | 1.54 (0.7%) | 0.00 | 1.34 (5.2%) | 1.32 | 1.29 (2.3%) |
+| Quiet park (1000 lux, 55 dB, babble 0.27) | 1.46 | 1.54 (0.7%) | 1.41 | 1.46 (1.4%) | 1.32 | 1.29 (2.3%) |
 
 ## Why 1 - 2 x EER instead of the paper's 1 - EER
 
@@ -36,4 +36,4 @@ Mean absolute error of the predicted EER (percentage points) when an environment
 | Noise level + AudioSet babble score (main) | 0.55 | 1.50 | restaurant |
 | Noise level + babble + water/wind scores | 0.58 | 1.58 | restaurant |
 
-Face: walking is taken as 15 px of motion blur (Stage 3). Keystroke EER by enrolled sentences: 1: 5.12%, 2: 3.68%, 5: 2.79%, 7: 2.67%, 10: 2.49%.
+Face: walking is taken as 15 px of motion blur (Stage 3). Keystroke EER by enrolled sentences: 1: 4.10%, 2: 3.03%, 5: 2.30%, 7: 2.16%, 10: 2.04%.

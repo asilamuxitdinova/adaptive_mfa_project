@@ -25,7 +25,7 @@ New Uzbekistan University}}
 \maketitle
 
 \begin{abstract}
-Adaptive multi-factor authentication (MFA) chooses which authentication factors to request based on the device, the network and the user's surroundings. In the framework of Nag, Roy and Dasgupta (IEEE SSCI 2015), each factor's trust comes from assumed pairwise preferences scaled by a single error rate taken from the literature, and environmental conditions switch factors on or off through fixed rules. We replace these assumptions with measurements. Using public datasets with people kept apart between training and testing, we measure the equal error rate (EER) of keystroke, face and speaker verification, then re-measure face verification under simulated low light and motion blur, and speaker verification under real background noise from 17 environments. We train context detectors for motion and for harmful background sound, and derive a learned trust function that scales the original preferences by Youden's index of the error rate measured in the current situation. On 16{,}000 simulated logins scored with the measured error rates, a selector using the learned trust and a 5\% usability guard lets genuine users in as often as the original method (95.13\% vs.\ 95.12\%) while accepting 2.2$\times$ fewer zero-effort impostors (0.013\% vs.\ 0.030\%). The original rules are both too strict and too blunt: face verification works almost unchanged down to 30~lux (rule: 100~lux), voice works in a car at 70~dB (rule: 60~dB), and the original selector finds no set of factors that reaches its own trust target in 9.9\% of logins (ours: 1.0\%).
+Adaptive multi-factor authentication (MFA) chooses which authentication factors to request based on the device, the network and the user's surroundings. In the framework of Nag, Roy and Dasgupta (IEEE SSCI 2015), each factor's trust comes from assumed pairwise preferences scaled by a single error rate taken from the literature, and environmental conditions switch factors on or off through fixed rules. We replace these assumptions with measurements. Using public datasets with people kept apart between training and testing, we measure the equal error rate (EER) of keystroke, face and speaker verification, then re-measure face verification under simulated low light and motion blur, and speaker verification under real background noise from 17 environments. We train context detectors for motion and for harmful background sound, and derive a learned trust function that scales the original preferences by Youden's index of the error rate measured in the current situation. On 16{,}000 simulated logins scored with the measured error rates, a selector using the learned trust and a 5\% usability guard lets genuine users in almost as often as the original method (95.1\% vs.\ 95.5\%) while accepting 2.5$\times$ fewer zero-effort impostors (0.010\% vs.\ 0.025\%). The original rules are both too strict and too blunt: face verification works almost unchanged down to 30~lux (rule: 100~lux), voice works in a car at 70~dB (rule: 60~dB), and the original selector finds no set of factors that reaches its own trust target in 9.9\% of logins (ours: 0.1\%).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -93,7 +93,7 @@ Motion & Smartphone IMU~\cite{difronzo_har} & 8 users, 3{,}289 windows \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:data} lists the data. Verification is measured on pairs of samples labelled same-person or different-person, built only from test people. We report the equal error rate (EER), at which the false acceptance rate (FAR) equals the false rejection rate (FRR), and the error at the paper's operating points from its Table~I. DEMAND recordings were split by time so that every environment appears in both training and test clips without shared audio. Training and large evaluations ran on a server with an NVIDIA L4 GPU, whose usage we logged; the largest run (keystroke training) took 26~minutes and about 23~Wh.
+Table~\ref{tab:data} lists the data. Verification is measured on pairs of samples labelled same-person or different-person, built only from test people. We report the equal error rate (EER), at which the false acceptance rate (FAR) equals the false rejection rate (FRR), and the error at the paper's operating points from its Table~I. DEMAND recordings were split by time so that every environment appears in both training and test clips without shared audio. Training and large evaluations ran on a server with an NVIDIA L4 GPU, whose usage we logged; the last two keystroke runs used an NVIDIA RTX PRO 6000. The final keystroke run took 16~minutes.
 
 %=====================================================================
 \section{Measured Accuracy of Each Factor}\label{sec:verifiers}
@@ -101,7 +101,7 @@ Table~\ref{tab:data} lists the data. Verification is measured on pairs of sample
 \subsection{Keystroke Dynamics}
 We trained a TypeNet-style~\cite{acien2022typenet} two-layer LSTM~\cite{hochreiter1997lstm} that maps a typed sentence (up to 50 keys; key code plus hold time and three inter-key latencies, standardised on training data) to a 128-dimensional unit-length embedding; two sentences are compared by cosine similarity. A baseline without learning compares summary statistics of the timings.
 
-Table~\ref{tab:keystroke} shows three training runs. Batch-hard triplet loss, as in TypeNet, nearly collapsed: the loss stayed at the margin and validation EER fluctuated between 21\% and 25\%. Supervised contrastive loss~\cite{khosla2020supervised} with batches of 64 participants $\times$ 5 sentences fixed this. Training on all $\sim$77{,}400 training participants with early stopping (best validation EER 4.52\% at epoch 105) halved the error again, to 4.69\% on unseen typists. Validation and test errors agree, so the model does not overfit. We later found that key codes had been scaled down twice in preprocessing, leaving that feature almost constant, so these results come essentially from timing alone.
+Table~\ref{tab:keystroke} shows all five training runs. Batch-hard triplet loss, as in TypeNet, nearly collapsed: the loss stayed at the margin and validation EER fluctuated between 21\% and 25\%. Supervised contrastive loss~\cite{khosla2020supervised} with batches of 64 participants $\times$ 5 sentences fixed this. Training on all $\sim$77{,}400 training participants with early stopping (best validation EER 4.52\% at epoch 105) halved the error again, to 4.69\% on unseen typists. We then found that key codes had been scaled down twice in preprocessing, leaving that feature almost constant, so the first three models learned essentially from timing alone. With the scaling corrected and the same stopping rule (15 epochs without improvement), training stopped after 50 epochs while the loss was still falling, and the test error was higher (5.46\%). With a patience of 60 epochs, the model trained for the full 200 epochs and reached our best result, 4.09\% (best validation EER 3.52\% at epoch 174). This final model was also the best on the validation participants. Because the key-code correction and the longer training changed together, we cannot attribute the gain to either one.
 
 \begin{table}[t]
 \centering
@@ -115,14 +115,16 @@ Verifier & EER & FAR at FRR = 0.1\% \\
 Baseline (timing statistics) & 26.52\% & 99.81\% \\
 LSTM, triplet loss, 10k users & 22.07\% & 65.75\% \\
 LSTM, supervised contrastive, 10k users & 9.94\% & 52.16\% \\
-LSTM, supervised contrastive, all users & \textbf{4.69\%} & \textbf{26.65\%} \\
+LSTM, supervised contrastive, all users & 4.69\% & 26.65\% \\
+\quad + key codes corrected, patience 15 & 5.46\% & 31.57\% \\
+\quad + key codes corrected, patience 60 & \textbf{4.09\%} & \textbf{22.07\%} \\
 \midrule
 Paper, Table~I (literature) & 1.8\% (crossover) & 7\% \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-Real systems compare a login sample with several enrolled samples. Using the last five sentences of each test participant as login attempts and the first $G$ of the remaining ten as enrolment (score: mean similarity), EER falls from 5.12\% ($G{=}1$) to 3.68\% ($G{=}2$), 2.79\% ($G{=}5$) and 2.49\% ($G{=}10$), close to the paper's assumed 1.8\% (Fig.~\ref{fig:enrol}). Most of the gain is reached by five sentences. At the paper's operating point (FRR 0.1\%), however, FAR is still 13.6\%, about twice the assumed 7\%.
+Real systems compare a login sample with several enrolled samples. Using the last five sentences of each test participant as login attempts and the first $G$ of the remaining ten as enrolment (score: mean similarity), EER falls from 4.10\% ($G{=}1$) to 3.03\% ($G{=}2$), 2.30\% ($G{=}5$) and 2.04\% ($G{=}10$), close to the paper's assumed 1.8\% (Fig.~\ref{fig:enrol}). Most of the gain is reached by five sentences. At the paper's operating point (FRR 0.1\%), however, FAR is still 10.0\%, above the assumed 7\%.
 
 \begin{figure}[t]
 \centering
@@ -150,8 +152,8 @@ Factor & Paper assumed & Baseline & Our verifier \\
 \midrule
 Face & 6.8\% (lip feature) & 35.60\% & \textbf{0.67\%} \\
 Voice & 6\% (crossover) & 35.95\% & \textbf{1.38\%} \\
-Keystroke, 1 sentence & 1.8\% (crossover) & 26.52\% & 4.69\% \\
-Keystroke, 10 enrolled & 1.8\% (crossover) & 24.06\% & \textbf{2.49\%} \\
+Keystroke, 1 sentence & 1.8\% (crossover) & 26.52\% & 4.09\% \\
+Keystroke, 10 enrolled & 1.8\% (crossover) & 24.06\% & \textbf{2.04\%} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -310,11 +312,11 @@ We simulated 2{,}000 sessions of 8 logins each. Each login draws a device and me
 \toprule
 Strategy & Genuine accepted & Impostor accepted & Factors / login & Failing factor & Same set twice & No set reaches $\tau$ & Only a repeat reaches $\tau$ \\
 \midrule
-\textbf{Ours: learned trust + 5\% guard} & \textbf{95.13\%} & \textbf{0.0134\%} & 2.58 & \textbf{0.0\%} & 3.2\% & \textbf{1.0\%} & 3.1\% \\
-Learned trust, no guard & 93.78\% & 0.0106\% & 2.67 & 1.6\% & 0.3\% & 0.0\% & 0.3\% \\
-Original method~\cite{nag2015adaptive} & 95.12\% & 0.0295\% & 2.38 & 0.0\% & 11.2\% & 9.9\% & 7.3\% \\
-Static ``optimal'' & 93.35\% & 0.0130\% & 2.75 & 2.2\% & 48.7\% & -- & -- \\
-Random & 94.47\% & 0.0747\% & 2.00 & 3.0\% & 14.3\% & -- & -- \\
+\textbf{Ours: learned trust + 5\% guard} & 95.08\% & \textbf{0.0102\%} & 2.63 & \textbf{0.0\%} & \textbf{1.1\%} & \textbf{0.1\%} & 1.1\% \\
+Learned trust, no guard & 94.04\% & 0.0098\% & 2.67 & 1.6\% & 0.3\% & 0.0\% & 0.3\% \\
+Original method~\cite{nag2015adaptive} & 95.53\% & 0.0249\% & 2.38 & 0.0\% & 11.2\% & 9.9\% & 7.3\% \\
+Static ``optimal'' & 93.61\% & 0.0129\% & 2.75 & 2.2\% & 48.7\% & -- & -- \\
+Random & 94.78\% & 0.0666\% & 2.00 & 2.9\% & 13.9\% & -- & -- \\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -328,11 +330,11 @@ Random & 94.47\% & 0.0747\% & 2.00 & 3.0\% & 14.3\% & -- & -- \\
 \toprule
 Situation ($n$) & Ours & Original & Random \\
 \midrule
-Good (6{,}144) & 96.0 / 0.010 & 95.5 / 0.013 & 96.4 / 0.031 \\
-Dim (3{,}973) & 95.1 / 0.012 & 94.8 / 0.038 & 95.7 / 0.047 \\
-Dark (2{,}383) & 94.8 / 0.031 & 94.8 / 0.039 & 87.0 / 0.251 \\
-Loud (3{,}665) & 94.7 / 0.023 & 95.1 / 0.044 & 93.8 / 0.095 \\
-Walking (2{,}822) & 92.7 / 0.010 & 94.8 / 0.065 & 92.9 / 0.112 \\
+Good (6{,}144) & 96.0 / 0.009 & 95.8 / 0.011 & 96.7 / 0.027 \\
+Dim (3{,}973) & 95.1 / 0.010 & 95.3 / 0.032 & 96.0 / 0.041 \\
+Dark (2{,}383) & 94.7 / 0.017 & 95.2 / 0.033 & 87.4 / 0.226 \\
+Loud (3{,}665) & 94.6 / 0.013 & 95.6 / 0.036 & 94.2 / 0.084 \\
+Walking (2{,}822) & 92.7 / 0.004 & 95.4 / 0.053 & 93.2 / 0.102 \\
 \bottomrule
 \multicolumn{4}{@{}l@{}}{\footnotesize Values in \%. Dim: 10--100 lux; dark: $<$10 lux; loud: $\geq$65 dB.}
 \end{tabular}
@@ -345,9 +347,9 @@ Walking (2{,}822) & 92.7 / 0.010 & 94.8 / 0.065 & 92.9 / 0.112 \\
 \label{fig:selection}
 \end{figure*}
 
-Table~\ref{tab:selection} and Fig.~\ref{fig:selection} summarise the comparison; four random seeds changed no figure by more than 0.05 percentage points. Our strategy accepts genuine users as often as the original method (95.13\% vs.\ 95.12\%) but accepts \textbf{2.2$\times$ fewer impostors} (0.0134\% vs.\ 0.0295\%). The difference has a clear source. The original rules exclude so many factors that in 9.9\% of logins no set reaches the required trust and a weaker set must be used, and in a further 7.3\% only the previous set would, forcing a repeat. When the user walks (Table~\ref{tab:situation}), the original method switches face and voice off entirely and accepts impostors 6$\times$ more often than ours, which keeps both with reduced, measured trust; the price is a lower genuine acceptance in that situation (92.7\% vs.\ 94.8\%) because a third factor is needed.
+Table~\ref{tab:selection} and Fig.~\ref{fig:selection} summarise the comparison; four random seeds changed the genuine acceptance of the two main methods by at most 0.05 percentage points. Our strategy accepts genuine users almost as often as the original method (95.08\% vs.\ 95.53\%) and accepts \textbf{2.5$\times$ fewer impostors} (0.0102\% vs.\ 0.0249\%). The difference has a clear source. The original rules exclude so many factors that in 9.9\% of logins no set reaches the required trust and a weaker set must be used, and in a further 7.3\% only the previous set would, forcing a repeat. When the user walks (Table~\ref{tab:situation}), the original method switches face and voice off entirely and accepts impostors 13$\times$ more often than ours, which keeps both with reduced, measured trust; the price is a lower genuine acceptance in that situation (92.7\% vs.\ 95.4\%) because a third factor is needed. This also explains most of the small overall difference.
 
-The guard matters for usability: without it, learned trust still selects a badly degraded factor in 1.6\% of logins (mostly face in the dark), lowering genuine acceptance to 93.8\% overall and 88.6\% in the dark. Learned trust thus decides \emph{how much} a factor counts, and the guard decides \emph{whether} it may be used. Our strategy also repeats itself less (3.2\% vs.\ 11.2\%; static selection: 48.7\%), at the cost of slightly more factors per login (2.58 vs.\ 2.38). Static selection is secure in good conditions but fails in the dark, and random selection is both the least secure and, in the dark, the least usable.
+The guard matters for usability: without it, learned trust still selects a badly degraded factor in 1.6\% of logins (mostly face in the dark), lowering genuine acceptance to 94.0\% overall and 88.7\% in the dark. Learned trust thus decides \emph{how much} a factor counts, and the guard decides \emph{whether} it may be used. Our strategy also repeats itself less (1.1\% vs.\ 11.2\%; static selection: 48.7\%), at the cost of slightly more factors per login (2.63 vs.\ 2.38). Static selection is secure in good conditions but fails in the dark, and random selection is both the least secure and, in the dark, the least usable.
 
 %=====================================================================
 \section{Discussion}
@@ -361,7 +363,7 @@ The guard matters for usability: without it, learned trust still selects a badly
 %=====================================================================
 \section{Conclusion}
 %=====================================================================
-We replaced the assumed parts of a well-known adaptive MFA framework with measurements. Modern face and speaker verifiers are far more accurate than the literature values it relies on, and their degradation with light, motion and noise follows curves that its binary rules describe poorly: face works down to about 10--30~lux, and voice fails in loud babble rather than in loud noise as such. A trust function based on Youden's index of the measured error, combined with a simple usability guard, keeps the convenience of the original method while accepting 2.2 times fewer impostors in simulation. The approach is general: any factor whose error rate can be measured under varying conditions can be added in the same way.
+We replaced the assumed parts of a well-known adaptive MFA framework with measurements. Modern face and speaker verifiers are far more accurate than the literature values it relies on, and their degradation with light, motion and noise follows curves that its binary rules describe poorly: face works down to about 10--30~lux, and voice fails in loud babble rather than in loud noise as such. A trust function based on Youden's index of the measured error, combined with a simple usability guard, nearly keeps the convenience of the original method while accepting 2.5 times fewer impostors in simulation. The approach is general: any factor whose error rate can be measured under varying conditions can be added in the same way.
 
 \section*{Reproducibility}
 Code, pinned dataset revisions, result files, GPU usage logs and an interactive simulator of the final system are available in the project repository. Every number in this paper is produced by the repository's scripts.

@@ -249,7 +249,7 @@ a.btn { text-decoration: none; display: inline-block; }
             <div class="cell"><span class="n ours" id="tc-gen">–</span><p id="tc-gen-p">real owners let in</p></div>
             <div class="cell"><span class="n" style="color:var(--bad)" id="tc-imp">–</span><p id="tc-imp-p">impostors let in</p></div>
           </div>
-          <p class="hint">On 2,000 test typists with 5 enrolled sentences we measured 97.2% of owners let in and 2.8% of impostors (EER 2.79%). Your room is a fresh, small test of the same model.</p>
+          <p class="hint">On 2,000 test typists with 5 enrolled sentences we measured 97.7% of owners let in and 2.3% of impostors (EER 2.30%). Your room is a fresh, small test of the same model.</p>
           <div><h3 style="font-size:1rem;margin-bottom:6px">Fooled the model</h3><ol class="board" id="tc-fooled"></ol></div>
           <div><h3 style="font-size:1rem;margin-bottom:6px">Closest misses</h3><ol class="board" id="tc-closest"></ol></div>
         </div>
@@ -412,7 +412,7 @@ a.btn { text-decoration: none; display: inline-block; }
       <div class="stage">
         <div class="stage-head">
           <span class="eyebrow">Stage 6 · the whole system</span>
-          <h3 id="s6-title">Same convenience, fewer impostors</h3>
+          <h3 id="s6-title">Almost the same convenience, fewer impostors</h3>
           <p class="muted" id="s6-sub"></p>
         </div>
         <div class="grid2">
@@ -753,11 +753,11 @@ function renderResults() {
       <td class="num">${r.mean_factors.toFixed(2)}</td><td class="num">${pct(r.repeat_rate)}</td><td class="num">${r.no_set_rate == null ? "n/a" : pct(r.no_set_rate)}</td><td class="num">${r.repeat_only_rate == null ? "n/a" : pct(r.repeat_only_rate)}</td></tr>`; }).join("") + `</tbody>`;
   const ratio = sm.paper_adaptive.impostor_accept / sm.learned_guarded.impostor_accept;
   const walk = sm.paper_adaptive.by_situation.walking.impostor / sm.learned_guarded.by_situation.walking.impostor;
-  el("s6-title").textContent = `Same convenience, ${ratio.toFixed(1)}× fewer impostors`;
+  el("s6-title").textContent = `Almost the same convenience, ${ratio.toFixed(1)}× fewer impostors`;
   el("s6-note").innerHTML = `<strong>Where the difference comes from.</strong> The paper's on/off rules exclude so many factors that in ${pct(sm.paper_adaptive.no_set_rate)} of logins no set of checks reaches the required trust, and it falls back to a weaker one (ours: ${pct(sm.learned_guarded.no_set_rate)}). In another ${pct(sm.paper_adaptive.repeat_only_rate)} only the previous set would, so it must repeat itself (ours: ${pct(sm.learned_guarded.repeat_only_rate)}). When the user walks, it switches face and voice off completely and lets impostors in ${walk.toFixed(0)}× more often than ours, which keeps both with a lower, measured trust.`;
 
   el("stats").innerHTML = `
-    <div class="stat"><span class="big num">${pct(sm.learned_guarded.genuine_pass)}</span><p>of real logins succeed, the same as the paper's method (${pct(sm.paper_adaptive.genuine_pass)})</p></div>
+    <div class="stat"><span class="big num">${pct(sm.learned_guarded.genuine_pass)}</span><p>of real logins succeed, close to the paper's method (${pct(sm.paper_adaptive.genuine_pass)})</p></div>
     <div class="stat"><span class="big ours num">${ratio.toFixed(1)}×</span><p>fewer impostors get in than with the paper's method</p></div>
     <div class="stat"><span class="big num">${pct(sm.paper_adaptive.no_set_rate)} → ${pct(sm.learned_guarded.no_set_rate)}</span><p>of logins where no set of checks reaches the required trust (paper's method → ours)</p></div>`;
   el("built").textContent = `Numbers generated from the project's result files on ${D.built}.`;

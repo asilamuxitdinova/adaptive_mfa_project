@@ -196,7 +196,7 @@ const walkRatio = computed(() => sum.value ? sum.value.paper_adaptive.by_situati
         <div v-else class="pane">
           <div class="banner">
             <span class="num huge">{{ ratio.toFixed(1) }}×</span>
-            <p><strong>fewer impostors get in</strong> than with the paper's method, while real users get in just as often. Measured on {{ r.selector.triggers.toLocaleString() }} simulated logins across random situations, each scored with the error rates we measured.</p>
+            <p><strong>fewer impostors get in</strong> than with the paper's method, while real users get in almost as often ({{ pct(sum.learned_guarded.genuine_pass) }} vs {{ pct(sum.paper_adaptive.genuine_pass) }}). Measured on {{ r.selector.triggers.toLocaleString() }} simulated logins across random situations, each scored with the error rates we measured.</p>
           </div>
           <div class="cards2">
             <div class="card"><h3>Real users who get in</h3><HBars :rows="genuineRows" :min="85" :max="100" :fmt="(v) => v.toFixed(1) + '%'" title="Genuine acceptance" /></div>

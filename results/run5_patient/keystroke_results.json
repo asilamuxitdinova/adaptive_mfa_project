@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-24",
+  "test_pairs": 20000,
+  "test_participants": 2000,
+  "paper_table_i": {
+    "far": 0.07,
+    "frr": 0.001,
+    "crossover": 0.018
+  },
+  "baseline": {
+    "eer": 0.2652,
+    "far": 0.2652,
+    "frr": 0.2652,
+    "threshold": -5.412569046020508,
+    "genuine_pairs": 10000,
+    "impostor_pairs": 10000,
+    "far_at_paper_frr": 0.9981
+  },
+  "typenet": {
+    "eer": 0.04090000000000002,
+    "far": 0.04090000000000005,
+    "frr": 0.0409,
+    "threshold": 0.41063448786735535,
+    "genuine_pairs": 10000,
+    "impostor_pairs": 10000,
+    "trained_epochs": 174,
+    "val_eer": 0.03520000000000001,
+    "far_at_paper_frr": 0.2207
+  }
+}

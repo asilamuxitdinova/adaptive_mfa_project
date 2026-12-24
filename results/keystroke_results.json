@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-25",
+  "date": "2026-12-24",
   "test_pairs": 20000,
   "test_participants": 2000,
   "paper_table_i": {
@@ -17,14 +17,14 @@
     "far_at_paper_frr": 0.9981
   },
   "typenet": {
-    "eer": 0.046900000000000025,
-    "far": 0.04690000000000005,
-    "frr": 0.0469,
-    "threshold": 0.42806920409202576,
+    "eer": 0.04090000000000002,
+    "far": 0.04090000000000005,
+    "frr": 0.0409,
+    "threshold": 0.41063448786735535,
     "genuine_pairs": 10000,
     "impostor_pairs": 10000,
-    "trained_epochs": 105,
-    "val_eer": 0.045200000000000004,
-    "far_at_paper_frr": 0.2665
+    "trained_epochs": 174,
+    "val_eer": 0.03520000000000001,
+    "far_at_paper_frr": 0.2207
   }
 }
