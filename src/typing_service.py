@@ -12,8 +12,8 @@ Browser events become exactly the features of the Aalto training data (verified 
     il[i]    press_i - release_{i-1}                   (gap; for the first key, -hl[0])
     pl[i]    press_i - press_{i-1}                     (0 for the first key)
     rl[i]    release_i - release_{i-1}                 (0 for the first key)
-with keys ordered by press time. The training loader then divides key codes by 255 once more
-(src/keystroke_data._to_array), so to_features() does the same: the model was trained that way.
+with keys ordered by press time. Models from runs 1-3 were trained with key codes divided by 255 once
+more; the checkpoint says which scaling it needs (src/keystroke_data.checkpoint_keycode_divisor).
 
 Privacy: only 128-number embeddings are kept, never the keystrokes; everything is in memory,
 profiles expire after PROFILE_TTL seconds, and an enrolled person can delete their profile.
@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from src.keystroke_data import KeystrokeSet, Standardizer, _to_array
+from src.keystroke_data import KeystrokeSet, Standardizer, _to_array, checkpoint_keycode_divisor
 
 MIN_KEYS, MAX_KEYS = 10, 300
 MAX_PROFILES = 200
@@ -73,11 +73,11 @@ def timing_features(arr: np.ndarray):
     return arr[:, 0] / 255.0, [hl, il, pl, rl]
 
 
-def to_keystroke_set(samples, max_len: int) -> KeystrokeSet:
+def to_keystroke_set(samples, max_len: int, keycode_divisor: float = 1.0) -> KeystrokeSet:
     xs, lengths = [], []
     for s in samples:
         codes, timings = timing_features(s)
-        x, n = _to_array(codes, timings, max_len)      # same padding and key-code scaling as training
+        x, n = _to_array(codes, timings, max_len, keycode_divisor)     # same scaling as training
         xs.append(x)
         lengths.append(n)
     ids = np.array([str(i) for i in range(len(xs))])
@@ -96,11 +96,12 @@ class Embedder:
         self.model.load_state_dict(ckpt["state_dict"])
         self.scaler = Standardizer.from_dict(ckpt["standardizer"])
         self.max_len, self.device = ckpt["max_len"], device
+        self.keycode_divisor = checkpoint_keycode_divisor(ckpt)
         self.lock = threading.Lock()
 
     def __call__(self, samples) -> np.ndarray:
         from src.verifiers.keystroke import embed
-        data = self.scaler.transform(to_keystroke_set(samples, self.max_len))
+        data = self.scaler.transform(to_keystroke_set(samples, self.max_len, self.keycode_divisor))
         with self.lock:
             return embed(self.model, data, self.device)
 

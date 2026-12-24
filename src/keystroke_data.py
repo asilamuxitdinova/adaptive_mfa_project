@@ -8,7 +8,7 @@ Each row of the dataset is one typed sentence ("section") with one entry per key
     pl           press latency      (press -> next press)
     rl           release latency    (release -> next release)
 
-A sentence becomes an array of shape (max_len, 5): [keycode/255, hl, il, pl, rl] per key,
+A sentence becomes an array of shape (max_len, 5): [keycode, hl, il, pl, rl] per key,
 zero-padded or truncated to max_len, plus its true length.
 """
 import random
@@ -42,17 +42,27 @@ class KeystrokeSet:
         return dict(groups)
 
 
-def _to_array(keycodes, timings, max_len):
+# The dataset already stores key codes as keyCode / 255. Runs 1-3 divided by 255 a second time, which made
+# the feature almost constant, so those models learned from timing only. Checkpoints record the extra
+# divisor they were trained with; the old ones have no entry and need 255.
+LEGACY_KEYCODE_DIVISOR = 255.0
+
+
+def checkpoint_keycode_divisor(checkpoint: dict) -> float:
+    return float(checkpoint.get("keycode_divisor", LEGACY_KEYCODE_DIVISOR))
+
+
+def _to_array(keycodes, timings, max_len, keycode_divisor=1.0):
     n = min(len(keycodes), max_len)
     out = np.zeros((max_len, N_FEATURES), dtype=np.float32)
-    out[:n, 0] = np.clip(np.asarray(keycodes[:n], dtype=np.float32), 0, 255) / 255.0
+    out[:n, 0] = np.clip(np.asarray(keycodes[:n], dtype=np.float32), 0, 1) / keycode_divisor
     for j, values in enumerate(timings, start=1):
         out[:n, j] = np.asarray(values[:n], dtype=np.float32)
     return np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0), max(n, 1)
 
 
 def load_sequences(parquet_dir: Path, split: str, participants=None, sections=None,
-                   max_len=DEFAULT_MAX_LEN) -> KeystrokeSet:
+                   max_len=DEFAULT_MAX_LEN, keycode_divisor=1.0) -> KeystrokeSet:
     """
     Read the '<split>-*.parquet' files, keeping only the given participants and/or sections.
     Only the needed rows are converted, so selecting 10,000 participants fits easily in memory.
@@ -80,7 +90,7 @@ def load_sequences(parquet_dir: Path, split: str, participants=None, sections=No
             table = table.filter(mask)
         d = table.to_pydict()
         for i in range(len(d["section_id"])):
-            arr, n = _to_array(d["keycode_ids"][i], [d[k][i] for k in FEATURES], max_len)
+            arr, n = _to_array(d["keycode_ids"][i], [d[k][i] for k in FEATURES], max_len, keycode_divisor)
             xs.append(arr)
             lengths.append(n)
             pids.append(str(d["participant_id"][i]))

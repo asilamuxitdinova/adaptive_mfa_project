@@ -2,7 +2,7 @@ package main
 
 // Browser keystrokes -> the features of the Aalto training data (same as src/typing_service.py).
 //
-//	keycode  browser keyCode / 255, then / 255 again (the training loader scaled it twice)
+//	keycode  browser keyCode / 255, then / keycodeDivisor (255 for runs 1-3, which scaled it twice; else 1)
 //	hl[i]    release_i - press_i                 seconds
 //	il[i]    press_i - release_{i-1}             (first key: -hl[0])
 //	pl[i]    press_i - press_{i-1}               (first key: 0)
@@ -57,7 +57,7 @@ func CleanSample(raw [][]float64) ([][3]float64, error) {
 }
 
 // Features returns [keycode, hl, il, pl, rl] per key, truncated to maxLen keys.
-func Features(s [][3]float64, maxLen int) [][NumFeatures]float64 {
+func Features(s [][3]float64, maxLen int, keycodeDivisor float64) [][NumFeatures]float64 {
 	n := len(s)
 	if n > maxLen {
 		n = maxLen
@@ -69,7 +69,7 @@ func Features(s [][3]float64, maxLen int) [][NumFeatures]float64 {
 		if i > 0 {
 			prevPress, prevRelease = s[i-1][1]/1000, s[i-1][2]/1000
 		}
-		code := math.Min(math.Max(s[i][0]/255, 0), 255) / 255
+		code := math.Min(math.Max(s[i][0]/255, 0), 1) / keycodeDivisor
 		rows[i] = [NumFeatures]float64{code, release - press, press - prevRelease, press - prevPress, release - prevRelease}
 	}
 	return rows

@@ -38,7 +38,7 @@ sys.path.insert(0, str(ROOT))
 
 import numpy as np  # noqa: E402
 
-from src.keystroke_data import Standardizer, load_sequences  # noqa: E402
+from src.keystroke_data import Standardizer, checkpoint_keycode_divisor, load_sequences  # noqa: E402
 from src.metrics import compute_eer, far_frr  # noqa: E402
 from src.verifiers.keystroke import baseline_features, build_model, embed  # noqa: E402
 
@@ -157,7 +157,7 @@ def main():
     enrol_sizes = sorted(set(args.enrol))
     participants = test_participants(args.data / "pairs" / "keystroke_test.csv")
     data = load_sequences(args.data / "raw" / "keystroke" / "data", "test", participants=participants,
-                          max_len=checkpoint["max_len"])
+                          max_len=checkpoint["max_len"], keycode_divisor=checkpoint_keycode_divisor(checkpoint))
     data = Standardizer.from_dict(checkpoint["standardizer"]).transform(data)   # training statistics only
     users, enrol, queries, impostor = build_protocol(data.by_participant(), max(enrol_sizes), args.queries,
                                                      random.Random(args.seed))

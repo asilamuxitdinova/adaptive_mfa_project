@@ -34,10 +34,16 @@ def test_timing_features_match_the_aalto_definitions():
     assert il[2] == pytest.approx(0.2 - 0.23)                                # overlapping keys: negative gap
 
 
-def test_features_use_the_same_keycode_scaling_as_training():
-    data = to_keystroke_set([clean_sample(typed(np.random.default_rng(0), codes=[84]))], max_len=50)
+def test_keycode_scaling_follows_the_checkpoint(checkpoint):
+    sample = [clean_sample(typed(np.random.default_rng(0), codes=[84]))]
+    data = to_keystroke_set(sample, max_len=50)
     assert data.x.shape == (1, 50, 5) and data.lengths[0] == 40
-    assert data.x[0, 0, 0] == pytest.approx(84 / 255 / 255)                  # dataset /255, loader /255 again
+    assert data.x[0, 0, 0] == pytest.approx(84 / 255)
+    assert to_keystroke_set(sample, 50, 255).x[0, 0, 0] == pytest.approx(84 / 255 / 255)
+    assert Embedder(checkpoint).keycode_divisor == 255                       # runs 1-3 have no entry
+    ckpt = torch.load(checkpoint, weights_only=False)
+    torch.save({**ckpt, "keycode_divisor": 1.0}, checkpoint)
+    assert Embedder(checkpoint).keycode_divisor == 1
 
 
 def test_clean_sample_sorts_and_rejects_bad_input():

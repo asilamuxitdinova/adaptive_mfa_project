@@ -31,7 +31,7 @@ def fake_participants(ids, sentences=8, seed=0):
             n = int(rng.integers(20, 60))
             rows["participant_id"].append(p)
             rows["section_id"].append(p * 1000 + s)
-            rows["keycode_ids"].append(rng.integers(32, 127, n).tolist())
+            rows["keycode_ids"].append((rng.integers(32, 127, n) / 255).tolist())
             hl = rng.normal(hold, 0.02, n)
             il = rng.normal(gap, 0.03, n)
             il[0] = np.nan                              # first key has no previous key
@@ -66,7 +66,8 @@ def test_load_sequences_filters_pads_and_cleans(tmp_path):
     assert data.x.shape == (16, 30, N_FEATURES)
     assert data.lengths.max() <= 30                      # long sentences truncated
     assert np.isfinite(data.x).all()                     # NaN (first key) replaced
-    assert 0 <= data.x[..., 0].min() and data.x[..., 0].max() <= 1   # keycodes scaled
+    assert 0 <= data.x[..., 0].min() and data.x[..., 0].max() <= 1   # keycodes already 0..1 in the dataset
+    assert data.x[..., 0].max() > 0.2                     # and not scaled down a second time
     only = load_sequences(raw, "train", sections=["2001", "2005"])
     assert sorted(only.sections) == ["2001", "2005"]
 

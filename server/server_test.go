@@ -124,9 +124,12 @@ func TestFeaturesMatchTheAaltoDefinitions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := Features(s, 50)
+	if old := Features(s, 50, 255); math.Abs(old[0][0]-72.0/255/255) > 1e-12 {
+		t.Fatalf("legacy key code: %v", old[0][0])
+	}
+	f := Features(s, 50, 1)
 	near := func(a, b float64) bool { return math.Abs(a-b) < 1e-12 }
-	if !near(f[0][0], 72.0/255/255) || !near(f[0][1], 0.1) || !near(f[0][2], -0.1) || f[0][3] != 0 || f[0][4] != 0 {
+	if !near(f[0][0], 72.0/255) || !near(f[0][1], 0.1) || !near(f[0][2], -0.1) || f[0][3] != 0 || f[0][4] != 0 {
 		t.Fatalf("first key: %v", f[0])
 	}
 	for i := 1; i < len(f); i++ {

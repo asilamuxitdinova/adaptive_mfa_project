@@ -20,18 +20,20 @@ type lstmLayer struct {
 
 // KeystrokeModel turns standardized key sequences into unit-length 128-number embeddings.
 type KeystrokeModel struct {
-	MaxLen    int
-	Threshold float64
-	mean, std []float64
-	layers    []lstmLayer
-	headW     [][]float64
-	headB     []float64
+	MaxLen         int
+	Threshold      float64
+	mean, std      []float64
+	keycodeDivisor float64
+	layers         []lstmLayer
+	headW          [][]float64
+	headB          []float64
 }
 
 type modelFile struct {
-	MaxLen       int     `json:"max_len"`
-	Threshold    float64 `json:"threshold"`
-	Standardizer struct {
+	MaxLen         int     `json:"max_len"`
+	Threshold      float64 `json:"threshold"`
+	KeycodeDivisor float64 `json:"keycode_divisor"` // missing in exports of runs 1-3
+	Standardizer   struct {
 		Mean []float64 `json:"mean"`
 		Std  []float64 `json:"std"`
 	} `json:"standardizer"`
@@ -62,6 +64,9 @@ func LoadKeystrokeModel(path string) (*KeystrokeModel, error) {
 	}
 	m := &KeystrokeModel{MaxLen: f.MaxLen, Threshold: f.Threshold, mean: f.Standardizer.Mean,
 		std: f.Standardizer.Std, headW: f.Head.Weight, headB: f.Head.Bias}
+	if m.keycodeDivisor = f.KeycodeDivisor; m.keycodeDivisor == 0 {
+		m.keycodeDivisor = 255
+	}
 	for _, l := range f.LSTM {
 		bias := make([]float64, len(l.BiasIH))
 		for i := range bias {
@@ -106,7 +111,7 @@ func (l *lstmLayer) run(seq [][]float64) [][]float64 {
 
 // Embed maps one cleaned sample (see features.go) to a unit-length embedding.
 func (m *KeystrokeModel) Embed(sample [][3]float64) []float64 {
-	rows := Features(sample, m.MaxLen)
+	rows := Features(sample, m.MaxLen, m.keycodeDivisor)
 	seq := make([][]float64, len(rows))
 	for t, r := range rows {
 		x := make([]float64, NumFeatures)

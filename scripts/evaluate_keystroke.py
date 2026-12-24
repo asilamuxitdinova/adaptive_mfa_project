@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 
 import numpy as np  # noqa: E402
 
-from src.keystroke_data import DEFAULT_MAX_LEN, Standardizer, load_sequences  # noqa: E402
+from src.keystroke_data import DEFAULT_MAX_LEN, Standardizer, checkpoint_keycode_divisor, load_sequences  # noqa: E402
 from src.metrics import compute_eer, far_frr  # noqa: E402
 from src.verifiers.keystroke import (baseline_features, baseline_scores, build_model, embed,  # noqa: E402
                                      embedding_scores)
@@ -101,8 +101,10 @@ def main():
         device = ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
         checkpoint = torch.load(args.model, map_location=device, weights_only=False)
     max_len = checkpoint["max_len"] if checkpoint else DEFAULT_MAX_LEN
+    divisor = checkpoint_keycode_divisor(checkpoint) if checkpoint else 1.0
 
-    data = load_sequences(args.data / "raw" / "keystroke" / "data", "test", sections=set(sec_a) | set(sec_b), max_len=max_len)
+    data = load_sequences(args.data / "raw" / "keystroke" / "data", "test", sections=set(sec_a) | set(sec_b),
+                          max_len=max_len, keycode_divisor=divisor)
     if checkpoint:
         data = Standardizer.from_dict(checkpoint["standardizer"]).transform(data)   # training statistics only
     else:

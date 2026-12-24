@@ -38,6 +38,7 @@ def export_weights(emb: Embedder, threshold: float) -> dict:
         layers.append({name: sd[f"lstm.{name}_l{k}"].astype(float).round(8).tolist()
                        for name in ("weight_ih", "weight_hh", "bias_ih", "bias_hh")})
     return {"config": cfg, "max_len": emb.max_len, "threshold": threshold,
+            "keycode_divisor": emb.keycode_divisor,
             "standardizer": {"mean": emb.scaler.mean.tolist(), "std": emb.scaler.std.tolist()},
             "lstm": layers, "head": {"weight": sd["head.weight"].astype(float).round(8).tolist(),
                                      "bias": sd["head.bias"].astype(float).round(8).tolist()}}

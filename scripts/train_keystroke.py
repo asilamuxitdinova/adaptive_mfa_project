@@ -159,6 +159,7 @@ def main():
             if improved:
                 best = {"eer": val.eer, "epoch": epoch}
                 torch.save({"state_dict": model.state_dict(), "config": model.config, "max_len": args.max_len,
+                            "keycode_divisor": 1.0,
                             "standardizer": scaler.to_dict(), "val_eer": val.eer, "epoch": epoch,
                             "train_participants": len(train_ids), "args": {k: str(v) for k, v in vars(args).items()}},
                            args.out)
